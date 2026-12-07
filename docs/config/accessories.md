@@ -1,9 +1,10 @@
 # Accessories
 
-Accessories is where you declare I2C add-on boards — block sensor boards, I2C multiplexers, and PCA9555/
-MCP23017/PCA9685 port-expander boards — that plug into your command station over I2C. It's not a separate
-config file: it's a focused view onto the managed **HAL Devices** block inside `myAutomation.h`, kept as its
-own row under Device Settings so it's unambiguous which part of that file you're editing.
+Accessories is where you declare I2C add-on boards — block sensor boards, I2C multiplexers, PCA9555/
+MCP23017/PCA9685 port-expander boards, and NeoPixel drivers — that plug into your command station over I2C.
+It's not a separate config file: it's a focused view onto the managed **HAL Devices** block inside
+`myAutomation.h`, kept as its own row under Device Settings so it's unambiguous which part of that file you're
+editing.
 
 ![Accessories editor, showing the VPin summary and a list of declared HAL device boards](../assets/screenshots/accessories-hal-editor.png)
 
@@ -24,6 +25,9 @@ Pick a board from the dropdown and click **Add Board**. The catalog includes:
 - **PCA9555** (generic) — a 16-pin sensor-role port expander.
 - **MCP23017** (generic) — a 16-pin sensor-role port expander.
 - **PCA9685** (generic) — a 16-pin servo-role port expander.
+- **NeoPixel Driver** (Adafruit) — an I2C NeoPixel (WS2812) driver. You choose how many pixels it drives, from
+  1 to 512, and each pixel gets its own VPin. The pixel count is set in the **Add Board** dialog along with
+  the name and I2C address, and can be changed later on the board's row.
 
 ## Board fields
 
@@ -36,9 +40,13 @@ Each added board gets its own row, with fields that vary by board type:
 | **Behind Multiplexer** | Only shown once at least one multiplexer board has been added. Set to route this board through a multiplexer's sub-bus instead of the top-level I2C bus. |
 | **Channel** | Only shown once a multiplexer is selected above — which of the multiplexer's downstream channels this board sits on. |
 | **VPin Start** | Only shown for boards that consume VPins. The board's pin range is shown alongside it (e.g. "Uses VPins 100–115"). |
+| **Pixel Count** | NeoPixel Driver only — how many pixels the strip has (1–512), one VPin each. The VPin range shown updates as you change it. |
 
 Click the **×** button on a row to remove that board. Removing a multiplexer also clears the "Behind
 Multiplexer"/"Channel" assignment on any board that was routed through it.
+
+Once a NeoPixel Driver is added, its pixels can be used as [NeoPixel signals](signals.md#neopixel-signals),
+and in the Blocks canvas — see [NeoPixels in Blocks](routes.md#neopixels-in-blocks).
 
 For sensor-role boards, an **Add N Sensors from this Device** button quick-adds that many entries to the
 [Sensors](sensors.md) editor, one per pin, pre-filled with the board's VPin range.
@@ -54,4 +62,6 @@ The form flags two kinds of problems inline, on the affected row:
 ## Raw tab
 
 The Raw tab is scoped to just the HAL Devices block's text, not the whole `myAutomation.h` file — edits here
-write back only to that managed block.
+write back only to that managed block. A NeoPixel Driver is written as
+`HAL(NeoPixel, firstVpin, pixelCount, NEO_GRB, address)`; DCC-EX's short form `HAL(NeoPixel, firstVpin,
+pixelCount)` is also read back.

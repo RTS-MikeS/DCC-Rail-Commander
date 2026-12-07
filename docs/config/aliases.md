@@ -1,7 +1,7 @@
 # Aliases
 
-The Aliases editor manages `myAliases.h` — friendly names for the ID of a Roster, Turnout, Sensor, Route,
-Sequence, or Automation entry defined elsewhere in your configuration, so other config files and EX-RAIL
+The Aliases editor manages `myAliases.h` — friendly names for the ID of a Roster, Turnout, Sensor, Signal,
+Route, Sequence, or Automation entry defined elsewhere in your configuration, so other config files and EX-RAIL
 scripts can refer to it by name instead of a raw numeric ID.
 
 ![Aliases editor, showing the alias folder tree on the left and the selected alias's fields on the right](../assets/screenshots/aliases-editor.png)
@@ -10,8 +10,8 @@ scripts can refer to it by name instead of a raw numeric ID.
 
 Unlike Routes, Sequences, Automations, and Event Handlers, the Aliases editor has no Blocks canvas — the
 **Visual** tab is a [folder tree](folders.md) of your aliases on the left and the selected alias's fields on
-the right. New aliases are filed in a folder named for their target type (Roster, Turnout, Sensor, Route,
-Sequence, Automation), and you can rearrange them like any other tree. The tree starts collapsed and is
+the right. New aliases are filed in a folder named for their target type (Roster, Turnout, Sensor, Signal,
+Route, Sequence, Automation), and you can rearrange them like any other tree. The tree starts collapsed and is
 sorted alphabetically (see [Expanding and collapsing](folders.md#expanding-and-collapsing)). The order of
 the `ALIAS` lines written to `myAliases.h` follows **Alias sort order** in [Preferences](../preferences.md).
 
@@ -37,7 +37,7 @@ open so you can fix it. **Cancel** closes it without adding anything.
 | Field | Notes |
 |---|---|
 | **Name** | Must start with a letter or underscore, and contain only letters, numbers, and underscores. Can't collide with an EXRAIL command name. |
-| **ID** | The numeric ID of the target Roster/Turnout/Sensor/Route/Sequence/Automation entry. |
+| **ID** | The numeric ID of the target Roster/Turnout/Sensor/Signal/Route/Sequence/Automation entry. |
 | **Type** | Shown as a read-only badge on each row; set when the alias is created and can't be changed afterward from the Visual tab. |
 
 ## Editing and removing
@@ -45,6 +45,10 @@ open so you can fix it. **Cancel** closes it without adding anything.
 Edit a row's **Name** or **ID** directly and it commits when you leave the field (on blur). An edit that fails
 validation shows an error message and reverts the whole list to its last valid state, so no other row's edit
 is lost in the process. Click **×** on a row to remove that alias (you'll be asked to confirm first).
+
+Renaming an alias updates every place it's used — routes, sequences, automations, event handlers and your own
+custom files. Deleting a loco, turnout, sensor, signal, route, sequence or automation also removes its alias;
+the confirmation says so and lists anywhere the alias is still used.
 
 ## Raw view
 

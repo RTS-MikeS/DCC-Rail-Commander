@@ -44,6 +44,9 @@ The new turnout is created with the next unused turnout ID (or `200` if the list
 turnout jumps straight into the servo calibration dialog (below) so you can set a sensible position before
 doing anything else.
 
+A turnout's kind is fixed once it's created. To change it, delete the turnout and add it again as the kind you
+want.
+
 ## Organizing turnouts
 
 As the number of turnouts grows, you can arrange them in the sidebar tree. There are two kinds of branch:
@@ -84,7 +87,7 @@ There are two ways, both equivalent:
   an ordinary turnout to put it at that turnout's level, or on empty space to move it to the top level. The
   cursor shows a **+** only where the item can really be nested — a folder or a Virtual turnout — and a
   no-entry symbol where a drop isn't allowed (onto itself, or a folder into one of its own subfolders).
-- The **Location** drop-down on a turnout's detail panel (in the Kind card) lists **Top level**, every folder,
+- The **Location** drop-down on a turnout's detail panel lists **Top level**, every folder,
   and every Virtual turnout it can go under.
 
 ### Virtual turnouts as groups
@@ -168,12 +171,14 @@ other tools, have no tags and show as a flat list.
 
 ## Turnout fields
 
-Every kind shares **ID** (must be unique — saving with a duplicate ID shows an error naming the conflicting
-turnout), **Description**, **Comment**, and **Default State**; the rest depend on kind:
+The detail panel shows the turnout's **Kind** (read-only) at the top, then its fields in one group. Every kind
+shares **ID** (must be unique — saving with a duplicate ID shows an error naming the conflicting turnout),
+**Default State**, **Alias**, **Description**, and **Comment**; the ID, the kind's pin or address, Default State
+and Alias sit together on the first row. The rest depend on kind:
 
 | Kind | Kind-specific fields |
 |---|---|
-| **Servo** | Pin (VPin), Active Angle, Inactive Angle, Profile (`Instant`, `Fast`, `Medium`, `Slow`, `Bounce`). |
+| **Servo** | Pin (VPin). Active Angle, Inactive Angle, and Profile are shown read-only and set in the calibration dialog — see [Servo calibration](#servo-calibration). |
 | **DCC accessory (addr + sub-addr)** | Address, Sub-Address. |
 | **DCC accessory (linear address)** | Linear Address. |
 | **GPIO pin** | Pin (VPin). |
@@ -181,10 +186,6 @@ turnout), **Description**, **Comment**, and **Default State**; the rest depend o
 
 Every kind also has a **Location** field (where the turnout sits in the tree — see
 [Organizing turnouts](#organizing-turnouts)). It doesn't affect the firmware.
-
-Changing **Kind** on an existing turnout converts it to the new kind's shape, generating fresh defaults for any
-newly-required fields while preserving ID, Description, Comment, and Default State. Switching to Servo this way
-also opens the pin-picker dialog to choose the driving pin.
 
 ## Cloning a turnout
 
@@ -203,9 +204,10 @@ otherwise its numeric ID. See [Startup](startup.md) for how that file's generate
 
 ## Servo calibration
 
-For a Servo turnout, the detail panel shows a **Configuration Summary** with the current pin, angles, and
-profile, plus an angle bar visualizing where the inactive (red) and active (green) positions fall between 0
-and 512. Click **Test/Calibrate Servo…** to open the live calibration dialog:
+For a Servo turnout, the detail panel has a **Configuration** group showing the current ID, pin, angles, and
+profile (read-only), plus an angle bar visualizing where the inactive (red) and active (green) positions fall
+between 0 and 512. The calibration dialog is the only place the angles and profile are changed: its
+**Close**, **Throw**, and **Configure…** buttons all open it:
 
 ![Calibrate Servo dialog, with the range slider, Closed/Thrown position fields, and Close/Mid/Throw test buttons](../assets/screenshots/turnout-servo-calibration.png)
 
@@ -217,7 +219,7 @@ and 512. Click **Test/Calibrate Servo…** to open the live calibration dialog:
 - **Close** / **Mid** / **Throw** send a one-off test move to the currently-set position, using the selected
   **Profile**.
 - **Swap** exchanges the Closed and Thrown values without moving the servo.
-- **Profile** here is the same list as on the detail panel and is applied on Save.
+- **Profile** (`Instant`, `Fast`, `Medium`, `Slow`, `Bounce`) is applied on Save.
 
 Live test moves need the device connected over serial; the dialog shows its connection status (connecting,
 connected, unavailable, or error) at the top, and the last command actually sent, so you can tell whether a

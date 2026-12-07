@@ -53,7 +53,7 @@ lost or altered, it just can't be opened visually until you fix or simplify it i
 ## The Blocks canvas
 
 Blocks mode is built on Google Blockly. A nested category palette on the left (Turnouts, Sensors, Locomotives,
-Accessories, Signals, Control, and more) drives an always-visible flyout of draggable blocks next to the
+Signals, Output, Control, and more) drives an always-visible flyout of draggable blocks next to the
 canvas — unlike Blockly's usual popup-and-close flyout, it never overlays the canvas. Drag a block from the
 flyout onto the canvas and connect it under the route's hat block (or another block) to build up the sequence
 of steps.
@@ -62,6 +62,30 @@ A read-only **Output** pane alongside the canvas always shows the exact EXRAIL t
 compile to, including the `ROUTE(id, "description")` header line — useful for checking what will actually be
 written to `myRoutes.h` without leaving Blocks mode. A trailing `//` comment on a statement is preserved as a
 native Blockly comment icon on that block.
+
+A category only appears once the project has something it can use — the Turnouts blocks need at least one
+turnout, for example. Pickers on a block (which turnout, which sensor, which signal…) list your configured
+objects, by alias where one exists.
+
+### NeoPixels in Blocks
+
+Once a [NeoPixel Driver](accessories.md) or a [NeoPixel signal](signals.md#neopixel-signals) exists, the
+**Output** category includes **Set NeoPixel colour** (`NEOPIXEL`): pick a pixel, pick a colour from the swatch
+(the same presets and colour picker as the Signals editor), and optionally a **Count** to set that many pixels
+in a row. The pixel picker lists every pixel on your NeoPixel drivers — as "*driver name* pixel *n* (*VPin*)",
+by signal name for pixels that are NeoPixel signals, and by alias where one exists.
+
+Switching a pixel off and on again, or blinking it, uses the general **Output** blocks, which work the same on
+any output — an LED on a pin or a NeoPixel:
+
+| Block | EXRAIL | On a NeoPixel |
+|---|---|---|
+| **Set pin(s) HIGH** | `SET(vpin)` | Turns the pixel on in its last colour. |
+| **Set pin(s) LOW** | `RESET(vpin)` | Turns the pixel off, keeping its colour. |
+| **Blink pin** | `BLINK(vpin, onMs, offMs)` | Blinks the pixel in its current colour until it is set or reset. A new Blink block starts at 250 ms on, 250 ms off. |
+
+The **Vpin** field on these blocks takes any pin number or alias name. When you click to edit it, your
+NeoPixels are offered as suggestions, and a known pixel is shown by name on the block.
 
 ![A route open in the per-row Raw (Text) tab, showing its ROUTE(id, "description") header line and body as editable text](../assets/screenshots/routes-editor-raw.png)
 

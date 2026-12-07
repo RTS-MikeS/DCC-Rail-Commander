@@ -1,7 +1,8 @@
 # Startup
 
 Startup controls everything that happens automatically at power-on: track power and mode (`myStartup.h`'s
-TrackManager block), and a read-only summary of which turnouts start thrown.
+TrackManager block), a read-only summary of which turnouts start thrown, and the power-up state of NeoPixel
+signals.
 
 ![Startup editor, showing the track configuration form and turnout defaults summary](../assets/screenshots/startup-editor.png)
 
@@ -40,5 +41,7 @@ start closed. This panel doesn't let you change anything directly; click **Edit 
 ## Raw tab
 
 Switch to **Raw** to view/edit `myStartup.h` directly. Its managed sections regenerate automatically from the
-Visual forms above and from turnout defaults, so hand-edits to those sections can be overwritten the next time
+Visual forms above, from turnout defaults, and from each NeoPixel signal's **Initial** setting on the
+[Signals](signals.md#neopixel-signals) page (written as `RED()`/`AMBER()`/`GREEN()`, or `NEOPIXEL()` for a
+custom colour, in the Signal Defaults block). Hand-edits to those sections can be overwritten the next time
 something changes them from the Visual side.
