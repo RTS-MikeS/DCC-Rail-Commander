@@ -6,6 +6,7 @@ import { Splitter } from '@syncfusion/ej2-layouts'
 import { ConfigEditorState } from '../../models/config-editor-state'
 import { newEventHandlerUid, type EventHandlerEntry } from '../../utils/myAutomationParser'
 import { definedTracksFor, parseEventHandlerBlock } from './exrail-block-compiler'
+import { neoPixelRanges } from '../../config/hal-devices'
 import type { BlockTypeDef, DefinedObjects } from './exrail-block-compiler'
 import { BLOCK_REGISTRY } from './exrail-block-registry'
 import { defaultFieldsFor } from './exrail-blockly-toolbox'
@@ -87,6 +88,7 @@ export class EventHandlersEditorCustomElement {
             sequences: this.state.sequences,
             aliases: this.state.aliases,
             tracks: definedTracksFor(this.state.hasStackedMotorShield),
+            pixels: neoPixelRanges(this.state.halDevices),
         }
     }
 

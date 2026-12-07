@@ -6,6 +6,7 @@ import { Splitter } from '@syncfusion/ej2-layouts'
 import { ConfigEditorState } from '../../models/config-editor-state'
 import type { AutomationEntry } from '../../utils/myAutomationParser'
 import { definedTracksFor, parseBody } from './exrail-block-compiler'
+import { neoPixelRanges } from '../../config/hal-devices'
 import { BLOCK_REGISTRY } from './exrail-block-registry'
 import type { DefinedObjects } from './exrail-block-compiler'
 import { ToastService } from '../../services/toast.service'
@@ -82,6 +83,7 @@ export class AutomationsEditorCustomElement {
             sequences: this.state.sequences,
             aliases: this.state.aliases,
             tracks: definedTracksFor(this.state.hasStackedMotorShield),
+            pixels: neoPixelRanges(this.state.halDevices),
         }
     }
 

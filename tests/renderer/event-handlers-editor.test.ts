@@ -16,7 +16,7 @@ function makeEditor(eventHandlers: EventHandlerEntry[], turnouts: { id: number; 
         routes: [],
         sequences: [],
         aliases: [],
-        hasStackedMotorShield: false,
+        hasStackedMotorShield: false, halDevices: [],
         syncAll: vi.fn(),
         eventHandlersRaw: '',
         setEventHandlersFromRaw: vi.fn(),
@@ -83,7 +83,7 @@ describe('EventHandlersEditorCustomElement.addableGroups', () => {
     })
 
     it('includes a sensor-gated handler once a sensor is defined', () => {
-        const state = { eventHandlers: [], roster: [], turnouts: [], sensors: [{ id: 1, description: '' }], signals: [], routes: [], sequences: [], aliases: [], hasStackedMotorShield: false } as unknown as ConfigEditorState
+        const state = { eventHandlers: [], roster: [], turnouts: [], sensors: [{ id: 1, description: '' }], signals: [], routes: [], sequences: [], aliases: [], hasStackedMotorShield: false, halDevices: [] } as unknown as ConfigEditorState
         const editor = Object.create(EventHandlersEditorCustomElement.prototype) as EventHandlersEditorCustomElement
         Object.assign(editor, { state })
         const ids = editor.addableGroups.flatMap(g => g.defs.map(d => d.id))
@@ -118,7 +118,7 @@ describe('EventHandlersEditorCustomElement.addEventHandler', () => {
     })
 
     it('attaches ONSENSORACTIVE.seedComment as a trailing comment on the seed DONE line, sensors gated on', () => {
-        const state = { eventHandlers: [], roster: [], turnouts: [], sensors: [{ id: 100, description: '' }], signals: [], routes: [], sequences: [], aliases: [], hasStackedMotorShield: false, syncAll: vi.fn() } as unknown as ConfigEditorState
+        const state = { eventHandlers: [], roster: [], turnouts: [], sensors: [{ id: 100, description: '' }], signals: [], routes: [], sequences: [], aliases: [], hasStackedMotorShield: false, halDevices: [], syncAll: vi.fn() } as unknown as ConfigEditorState
         const editor = Object.create(EventHandlersEditorCustomElement.prototype) as EventHandlersEditorCustomElement
         Object.assign(editor, { state, addSelection: 'ONSENSORACTIVE', blockCanvas: { reload: vi.fn(), refreshSize: vi.fn() }, rowRawEditor: { flush: vi.fn(), switchModel: vi.fn() } })
 

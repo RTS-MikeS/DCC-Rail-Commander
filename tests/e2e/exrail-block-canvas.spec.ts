@@ -635,6 +635,50 @@ test.describe('EXRAIL block canvas', () => {
         expect(await swatch.evaluate((el) => (el as SVGElement).style.fill)).toBe('rgb(255, 100, 0)')
     })
 
+    test('the general Blink block names a NeoPixel and suggests the project\'s pixels', async ({ workspacePage: page }) => {
+        // A 16-pixel NeoPixel driver (the default count) gives the pin field something to suggest.
+        await page.getByText('Accessories', { exact: true }).first().click()
+        await expect(page.locator('hal-devices-form')).toBeVisible()
+        await page.locator('hal-devices-form select').first().selectOption({ label: 'NeoPixel Driver' })
+        await page.locator('hal-devices-form').getByRole('button', { name: 'Add Board' }).click()
+        const dialog = page.getByTestId('hal-board-add-dialog')
+        await dialog.locator('[data-field="add-label"]').fill('Yard lights')
+        await dialog.getByRole('button', { name: 'Create' }).click()
+        const neoRow = page.locator('hal-devices-form [data-board-id="neopixel"]')
+        await expect(neoRow).toBeVisible()
+        const start = Number(await neoRow.locator('[data-field="vpinStart"]').inputValue())
+
+        await openRoutesEditor(page)
+        await page.getByTestId('editor-tab-raw').click()
+        await expect(page.locator('div.monaco-editor')).toBeVisible()
+        await setMonacoContent(page, ['ROUTE(1, "Main Route")', `BLINK(${start + 2}, 250, 750)`, 'DONE'].join('\n'))
+
+        await page.getByRole('button', { name: 'Visual', exact: true }).click()
+        await page.locator('routes-editor nav[aria-label="Routes"] a').first().click()
+        await expect(page.locator('.blocklySvg').first()).toBeVisible({ timeout: 10_000 })
+        await enterEditMode(page)
+        await setHatAlias(page, 'MAIN_ROUTE')
+
+        // It's the ordinary Blink block, showing the pixel by name.
+        const pinField = page.locator('.blocklyEditableField', { hasText: `Yard lights pixel 3 (${start + 2})` })
+        await expect(pinField).toHaveCount(1)
+
+        // Editing offers every pixel as a suggestion, but any pin can still be typed.
+        await pinField.click()
+        const input = page.locator('.blocklyHtmlInput')
+        await expect(input).toBeVisible()
+        const listId = await input.getAttribute('list')
+        expect(listId).toBeTruthy()
+        const options = page.locator(`datalist#${listId} option`)
+        await expect(options).toHaveCount(16)
+        await expect(options.first()).toHaveAttribute('label', `Yard lights pixel 1 (${start})`)
+
+        await input.fill(String(start))
+        await page.keyboard.press('Enter')
+        await expect.poll(() => getOutputPaneText(page)).toContain(`BLINK(${start}, 250, 750)`)
+        await expect(page.locator(`datalist#${listId}`)).toHaveCount(0)
+    })
+
     test.describe('STEALTH code field (Monaco popup editor)', () => {
         async function openStealthEditor(page: import('@playwright/test').Page) {
             await openRoutesEditor(page)

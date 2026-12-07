@@ -129,10 +129,11 @@ describe('BLOCK_REGISTRY toolbox categories', () => {
 describe('NEOPIXEL block', () => {
     const block = BLOCK_REGISTRY.find((b) => b.id === 'NEOPIXEL')!
 
-    it('is only offered once the project has a NeoPixel signal', () => {
+    it('is only offered once the project has a NeoPixel signal or driver', () => {
         expect(block.isAvailable(EMPTY)).toBe(false)
         expect(block.isAvailable({ ...EMPTY, signals: [{ red: 1, amber: 2, green: 3 }] })).toBe(false)
         expect(block.isAvailable(POPULATED)).toBe(true)
+        expect(block.isAvailable({ ...EMPTY, pixels: [{ start: 1000, count: 8, label: 'Yard' }] })).toBe(true)
     })
 
     it('emits the colour as r, g, b and omits a count of 1', () => {
@@ -164,6 +165,7 @@ describe('BLOCK_REGISTRY emit() output never trips the EXRAIL casing/reference v
             signalRef: POPULATED.signals[0].red,
             trackRef: trackFixture[0].value,
             pixelRef: 1000,
+            vpin: 1000,
             colour: '#ff6400',
             number: 1,
             string: 'x',

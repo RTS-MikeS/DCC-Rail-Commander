@@ -175,7 +175,13 @@ const NEOPIXEL_COMPLETION: CompletionSnippet = {
         title: 'NEOPIXEL',
         description: 'Sets a NeoPixel (a VPin from a `HAL(NeoPixel, ...)` driver) to a colour and turns it on. ' +
             '`red`, `green` and `blue` are 0-255; the optional `count` sets that many consecutive pixels from `vpin`.',
-        example: 'NEOPIXEL(1000, 255, 100, 0)      // one pixel amber\nNEOPIXEL(1010, 0, 0, 255, 8)    // 8 pixels blue',
+        example: [
+            'NEOPIXEL(1000, 255, 100, 0)    // one pixel amber',
+            'NEOPIXEL(1010, 0, 0, 255, 8)   // 8 pixels blue',
+            'RESET(1000)                    // off, colour kept',
+            'SET(1000)                      // back on in amber',
+            'BLINK(1000, 250, 750)          // blink amber',
+        ].join('\n'),
         note: 'Pixels obey `SET`/`RESET` to turn on/off without changing colour, so `BLINK` works on them too.',
     },
 }
@@ -594,7 +600,7 @@ const EXRAIL_BODY_COMPLETIONS: CompletionSnippet[] = [
             title: 'SET',
             description: 'Sets a digital/virtual output pin HIGH.',
             example: 'SET(180)',
-            note: 'An optional second parameter can set a range: SET(181, 5).',
+            note: 'An optional second parameter can set a range: SET(181, 5). On a NeoPixel it turns the pixel back on in its last colour.',
         },
     },
     {
@@ -606,7 +612,7 @@ const EXRAIL_BODY_COMPLETIONS: CompletionSnippet[] = [
             title: 'RESET',
             description: 'Sets a digital/virtual output pin LOW.',
             example: 'RESET(180)',
-            note: 'An optional second parameter can reset a range: RESET(181, 5).',
+            note: 'An optional second parameter can reset a range: RESET(181, 5). On a NeoPixel it turns the pixel off, keeping its colour.',
         },
     },
     {
@@ -618,6 +624,7 @@ const EXRAIL_BODY_COMPLETIONS: CompletionSnippet[] = [
             title: 'BLINK',
             description: 'Blinks the specified output pin until changed by SET/RESET.',
             example: 'BLINK(180,250,750)',
+            note: 'Works on a NeoPixel too: it blinks in the colour last set by `NEOPIXEL`.',
         },
     },
     {

@@ -12,6 +12,7 @@
 import type { ExrailCompletionData } from '../../utils/exrail-completions'
 import type { AliasTargetType, SignalEntry } from '../../utils/myAutomationParser'
 import { parseAliasNumericValue, signalId } from '../../utils/myAutomationParser'
+import type { NeoPixelRange } from '../../config/hal-devices'
 
 // ── Block type registry shapes ────────────────────────────────────────────
 
@@ -24,9 +25,14 @@ export type BlockParamKind =
     | 'rosterRef'
     | 'routeOrSequenceRef'
     | 'trackRef'
-    /** A NeoPixel pixel VPin — offered as the project's NeoPixel signals (a NEOPIXEL_SIGNAL's id
-     *  is its pixel's VPin). Like every ref kind, an unlisted value is kept, not discarded. */
+    /** A NeoPixel pixel VPin — offered as every pixel of the project's `HAL(NeoPixel, ...)` drivers
+     *  plus its NeoPixel signals (a NEOPIXEL_SIGNAL's id is its pixel's VPin). Like every ref kind,
+     *  an unlisted value is kept, not discarded. */
     | 'pixelRef'
+    /** Any output VPin — typed freely as a number or an ALIAS name (an LED on a pin, a NeoPixel,
+     *  ...), with the project's NeoPixels offered as suggestions (see vpinSuggestions()). Not a ref
+     *  kind: nothing restricts it to known objects. */
+    | 'vpin'
     | 'number'
     /** An RGB colour that spans THREE consecutive EXRAIL arguments (`r, g, b`, each 0-255) but is
      *  one field on the block — a colour picker. Its value is `#rrggbb`. See parseArgsForParams. */
@@ -46,7 +52,8 @@ export interface BlockParamDef {
      *  list (e.g. `AFTER(vpin, timer...)` — DCC-EX's own docs give `timer` a default of 500 when
      *  left out). Only meaningful on trailing params — see parseArgsForParams. */
     optional?: boolean
-    /** Value substituted when `optional` is true and the caller omitted this argument entirely. */
+    /** Value substituted when `optional` is true and the caller omitted this argument entirely —
+     *  and, for a 'number' param, the field's starting value on a newly placed block. */
     default?: string | number
     /**
      * Marks the LAST param in a block's `params` as a free-text catch-all for a variadic EXRAIL
@@ -68,6 +75,27 @@ export interface DefinedObjects extends ExrailCompletionData {
      * (e.g. a non-CommandStation product) simply omits it.
      */
     tracks?: RefOption[]
+    /** Pixel ranges of the project's `HAL(NeoPixel, ...)` drivers (see hal-devices.ts's
+     *  neoPixelRanges()) — the pixelRef options alongside NeoPixel signals. Optional like `tracks`. */
+    pixels?: NeoPixelRange[]
+}
+
+/** True when the project has any NeoPixel to address — a NeoPixel driver or a NeoPixel signal. */
+export function hasNeoPixels(defined: DefinedObjects): boolean {
+    return (defined.pixels ?? []).some((r) => r.count > 0) || defined.signals.some((s) => s.type === 'NEOPIXEL')
+}
+
+/** One option per NeoPixel, sorted by VPin: each driver pixel, labelled by its driver and position,
+ *  except a pixel that is a NeoPixel signal, which is labelled as that signal. */
+function pixelOptions(defined: DefinedObjects): RefOption[] {
+    const labels = new Map<number, string>()
+    for (const r of defined.pixels ?? []) {
+        for (let i = 0; i < r.count; i++) labels.set(r.start + i, `${r.label} pixel ${i + 1} (${r.start + i})`)
+    }
+    for (const s of defined.signals) {
+        if (s.type === 'NEOPIXEL') labels.set(s.id, s.description ? `${s.description} (${s.id})` : `NeoPixel signal ${s.id}`)
+    }
+    return [...labels.entries()].sort((a, b) => a[0] - b[0]).map(([value, label]) => ({ value, label }))
 }
 
 export interface BlockTypeDef {
@@ -167,6 +195,7 @@ const ALIAS_TARGETS_FOR_KIND: Partial<Record<BlockParamKind, AliasTargetType[]>>
     turnoutRef: ['Turnout'],
     sensorRef: ['Sensor'],
     signalRef: ['Signal'],
+    // Plain pixels have no alias type of their own, so untyped aliases are accepted too (below).
     pixelRef: ['Signal'],
     rosterRef: ['Roster'],
     routeOrSequenceRef: ['Route', 'Sequence'],
@@ -216,9 +245,7 @@ export function optionsForRefKind(
             options = defined.tracks ?? []
             break
         case 'pixelRef':
-            options = defined.signals.flatMap((s) => s.type === 'NEOPIXEL'
-                ? [{ value: s.id, label: s.description ? `${s.description} (${s.id})` : `NeoPixel signal ${s.id}` }]
-                : [])
+            options = pixelOptions(defined)
             break
         default:
             return []
@@ -250,6 +277,11 @@ export function optionsForRefKind(
     }
 
     return options
+}
+
+/** Suggestions for a 'vpin' param: the project's NeoPixels (by alias where one exists). */
+export function vpinSuggestions(defined: DefinedObjects): RefOption[] {
+    return optionsForRefKind('pixelRef', defined, undefined)
 }
 
 /**
@@ -495,7 +527,7 @@ export function parseArgsForParams(
         const value = argValues[i]
         if (p.kind === 'string') {
             values[p.name] = stripQuotes(value)
-        } else if (REF_KINDS.has(p.kind)) {
+        } else if (REF_KINDS.has(p.kind) || p.kind === 'vpin') {
             // A ref arg is either a raw numeric ID or an ALIAS(name) identifier —
             // e.g. THROW(mysidingpoint). Number()-coercing the latter produced NaN.
             values[p.name] = isPlainInt(value) ? Number(value) : value

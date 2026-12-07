@@ -251,3 +251,24 @@ describe('collapseCodeWhitespace', () => {
         expect(collapsed).not.toMatch(/[\r\n]/)
     })
 })
+
+describe('number field starting values', () => {
+    function fieldsOf(type: string) {
+        const workspace = new Blockly.Workspace()
+        setWorkspaceDefined(workspace, DEFINED)
+        const block = workspace.newBlock(type)
+        block.initModel()
+        return block
+    }
+
+    it('starts a new Blink block at 250 ms on and 250 ms off', () => {
+        const block = fieldsOf('BLINK')
+        expect(block.getFieldValue('onDuty')).toBe(250)
+        expect(block.getFieldValue('offDuty')).toBe(250)
+    })
+
+    it('starts other number fields at their param default, else 0', () => {
+        expect(fieldsOf('NEOPIXEL').getFieldValue('count')).toBe(1)
+        expect(fieldsOf('DELAY').getFieldValue('ms')).toBe(0)
+    })
+})

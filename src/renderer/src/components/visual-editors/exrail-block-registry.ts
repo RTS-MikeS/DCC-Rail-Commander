@@ -6,7 +6,7 @@
  */
 
 import type { BlockTypeDef, DefinedObjects } from './exrail-block-compiler'
-import { colourToRgbArgs } from './exrail-block-compiler'
+import { colourToRgbArgs, hasNeoPixels } from './exrail-block-compiler'
 
 export type { BlockShape, BlockParamDef, BlockTypeDef, DefinedObjects, CanvasNodeInfo, ParsedGraph, ParseResult } from './exrail-block-compiler'
 
@@ -1595,11 +1595,11 @@ const BASE_BLOCK_REGISTRY: BlockTypeDef[] = [
         id: 'SET',
         shape: 'stack',
         label: 'Set pin(s) HIGH',
-        description: 'Sets one or more pins HIGH.',
+        description: 'Sets one or more pins HIGH (a NeoPixel turns on in its last colour).',
         color: '#616a6b',
         category: 'Output',
         params: [
-            { name: 'vpin', label: 'Vpin', kind: 'number' },
+            { name: 'vpin', label: 'Vpin', kind: 'vpin' },
             { name: 'rest', label: 'Additional pins (comma-separated)', kind: 'string', variadic: true },
         ],
         isAvailable: () => true,
@@ -1610,11 +1610,11 @@ const BASE_BLOCK_REGISTRY: BlockTypeDef[] = [
         id: 'RESET',
         shape: 'stack',
         label: 'Set pin(s) LOW',
-        description: 'Sets one or more output pins LOW.',
+        description: 'Sets one or more output pins LOW (a NeoPixel turns off, keeping its colour).',
         color: '#616a6b',
         category: 'Output',
         params: [
-            { name: 'vpin', label: 'Vpin', kind: 'number' },
+            { name: 'vpin', label: 'Vpin', kind: 'vpin' },
             { name: 'rest', label: 'Additional pins (comma-separated)', kind: 'string', variadic: true },
         ],
         isAvailable: () => true,
@@ -1625,13 +1625,13 @@ const BASE_BLOCK_REGISTRY: BlockTypeDef[] = [
         id: 'BLINK',
         shape: 'stack',
         label: 'Blink pin',
-        description: 'Starts a blinking process for a vpin (typically a LED).',
+        description: 'Starts a blinking process for a vpin (typically a LED, or a NeoPixel in its current colour).',
         color: '#616a6b',
         category: 'Output',
         params: [
-            { name: 'vpin', label: 'Vpin', kind: 'number' },
-            { name: 'onDuty', label: 'On duration', kind: 'number' },
-            { name: 'offDuty', label: 'Off duration', kind: 'number' },
+            { name: 'vpin', label: 'Vpin', kind: 'vpin' },
+            { name: 'onDuty', label: 'On duration', kind: 'number', default: 250 },
+            { name: 'offDuty', label: 'Off duration', kind: 'number', default: 250 },
         ],
         isAvailable: () => true,
         emit: (p) => `BLINK(${p.vpin}, ${p.onDuty}, ${p.offDuty})`,
@@ -1658,17 +1658,17 @@ const BASE_BLOCK_REGISTRY: BlockTypeDef[] = [
         id: 'NEOPIXEL',
         shape: 'stack',
         label: 'Set NeoPixel colour',
-        description: 'Turns a NeoPixel on in a chosen colour (e.g. a NeoPixel signal in a custom colour). Use Signal red/amber/green for its normal aspects. Count sets that many pixels from the first.',
-        color: '#c0392b',
-        category: 'Signals',
+        description: 'Turns a NeoPixel on in a chosen colour. Count sets that many pixels from the first. For a NeoPixel signal\'s normal aspects, use Signal red/amber/green instead.',
+        color: '#616a6b',
+        category: 'Output',
         params: [
-            // A NEOPIXEL_SIGNAL's id is its pixel's VPin, so the project's NeoPixel signals are the
-            // natural choices; NEOPIXEL(r, g, b) arguments are one colour-picker field.
+            // A NEOPIXEL_SIGNAL's id is its pixel's VPin, so the project's NeoPixel signals are
+            // offered alongside driver pixels; NEOPIXEL(r, g, b) arguments are one colour-picker field.
             { name: 'vpin', label: 'Pixel', kind: 'pixelRef' },
             { name: 'colour', label: 'Colour', kind: 'colour' },
             { name: 'count', label: 'Count', kind: 'number', optional: true, default: 1 },
         ],
-        isAvailable: (d) => d.signals.some((s) => s.type === 'NEOPIXEL'),
+        isAvailable: hasNeoPixels,
         emit: (p) => {
             const count = Number(p.count ?? 1)
             return `NEOPIXEL(${p.vpin}, ${colourToRgbArgs(p.colour)}${count > 1 ? `, ${count}` : ''})`

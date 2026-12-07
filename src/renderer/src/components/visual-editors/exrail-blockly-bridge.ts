@@ -25,7 +25,7 @@ function fieldStringFor(value: string | number): string {
 }
 
 function paramValueFromField(kind: BlockTypeDef['params'][number]['kind'], raw: string): string | number {
-    if (REF_KINDS.has(kind)) return isPlainInt(raw) ? Number(raw) : raw
+    if (REF_KINDS.has(kind) || kind === 'vpin') return isPlainInt(raw) ? Number(raw) : raw
     if (kind === 'number') return Number(raw)
     return raw // 'string' / 'code' / 'colour' (#rrggbb) are kept as text
 }

@@ -304,6 +304,23 @@ function variableFields(board: HalBoardDefinition | undefined, p: ParsedHalLine)
     return fields
 }
 
+/** A run of NeoPixel VPins provided by one `HAL(NeoPixel, ...)` driver — one VPin per pixel. */
+export interface NeoPixelRange {
+    start: number
+    count: number
+    /** The driver's friendly label, e.g. "Yard lights". */
+    label: string
+}
+
+/** Every NeoPixel driver's pixel range, in declaration order. */
+export function neoPixelRanges(devices: HalDeviceInstance[]): NeoPixelRange[] {
+    return devices.flatMap((d) => {
+        const board = getHalBoard(d.boardId)
+        if (board?.chip !== 'NeoPixel' || d.vpinStart == null) return []
+        return [{ start: d.vpinStart, count: devicePinCount(d), label: d.label }]
+    })
+}
+
 // ── VPin registry ───────────────────────────────────────────────────────────
 
 export interface VpinAllocation {

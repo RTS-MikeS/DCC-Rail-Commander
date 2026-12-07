@@ -28,7 +28,7 @@ import * as Blockly from 'blockly/core'
 import * as BlocklyEnMsg from 'blockly/msg/en'
 import * as monaco from 'monaco-editor'
 import { BLOCK_REGISTRY } from './exrail-block-registry'
-import { optionsForRefKind, REF_KINDS } from './exrail-block-compiler'
+import { optionsForRefKind, REF_KINDS, vpinSuggestions } from './exrail-block-compiler'
 import type { BlockParamDef, BlockParamKind, BlockTypeDef, DefinedObjects } from './exrail-block-compiler'
 import { MAX_SEQUENCE_ID, MIN_SEQUENCE_ID, parseAliasNumericValue, validateAliasName } from '../../utils/myAutomationParser'
 import type { ColorPicker } from '@syncfusion/ej2-inputs'
@@ -190,6 +190,67 @@ class ExrailRefField extends Blockly.FieldDropdown {
     // entry, which for our fields always carries `kind` (see fieldJsonFor() below).
     static fromJson(options: Record<string, unknown>): ExrailRefField {
         return new ExrailRefField(options.kind as BlockParamKind, typeof options.value === 'string' ? options.value : undefined)
+    }
+}
+
+/** A plain VPin number or an ALIAS name — what a 'vpin' param accepts. */
+const VPIN_VALUE_RE = /^(?:\d+|[A-Za-z_]\w*)$/
+
+let vpinListCounter = 0
+
+/**
+ * Field for a 'vpin' param (SET/RESET/BLINK's pin): a text box that takes any VPin number or
+ * ALIAS name, so an LED on a plain pin still works, while the editor offers the project's
+ * NeoPixels as suggestions through a native `<datalist>` (Blockly has no editable dropdown).
+ * The block face shows a known pixel by its label, e.g. "Yard pixel 3 (1002)".
+ */
+class ExrailVpinField extends Blockly.FieldTextInput {
+    private datalist: HTMLDataListElement | null = null
+
+    protected override doClassValidation_(newValue?: string): string | null {
+        const trimmed = String(newValue ?? '').trim()
+        return VPIN_VALUE_RE.test(trimmed) ? trimmed : null
+    }
+
+    private _suggestions(): Array<{ value: string; label: string }> {
+        const ws = this.getSourceBlock()?.workspace
+        const defined = ws ? getWorkspaceDefined(ws) : null
+        return defined ? vpinSuggestions(defined).map((o) => ({ value: String(o.value), label: o.label })) : []
+    }
+
+    protected override widgetCreate_(): HTMLInputElement | HTMLTextAreaElement {
+        const input = super.widgetCreate_()
+        const suggestions = this._suggestions()
+        if (suggestions.length > 0) {
+            const list = document.createElement('datalist')
+            list.id = `exrail-vpin-suggestions-${++vpinListCounter}`
+            for (const o of suggestions) {
+                const option = document.createElement('option')
+                option.value = o.value
+                option.label = o.label
+                list.appendChild(option)
+            }
+            document.body.appendChild(list)
+            input.setAttribute('list', list.id)
+            this.datalist = list
+        }
+        return input
+    }
+
+    protected override widgetDispose_(): void {
+        super.widgetDispose_()
+        this.datalist?.remove()
+        this.datalist = null
+    }
+
+    protected override getText_(): string | null {
+        if (this.isBeingEdited_) return super.getText_()
+        const value = String(this.getValue() ?? '')
+        return this._suggestions().find((o) => o.value === value)?.label ?? value
+    }
+
+    static override fromJson(options: Record<string, unknown>): ExrailVpinField {
+        return new ExrailVpinField(typeof options.text === 'string' ? options.text : '0')
     }
 }
 
@@ -578,13 +639,17 @@ const EXRAIL_ID_FIELD_TYPE = 'field_exrail_id'
 const EXRAIL_ALIAS_FIELD_TYPE = 'field_exrail_alias'
 const EXRAIL_CODE_FIELD_TYPE = 'field_exrail_code'
 const EXRAIL_COLOUR_FIELD_TYPE = 'field_exrail_colour'
+const EXRAIL_VPIN_FIELD_TYPE = 'field_exrail_vpin'
 
 function fieldJsonFor(param: BlockParamDef): Record<string, unknown> {
     if (REF_KINDS.has(param.kind)) {
         return { type: EXRAIL_REF_FIELD_TYPE, name: param.name, kind: param.kind }
     }
     if (param.kind === 'number') {
-        return { type: 'field_number', name: param.name, value: 0 }
+        return { type: 'field_number', name: param.name, value: typeof param.default === 'number' ? param.default : 0 }
+    }
+    if (param.kind === 'vpin') {
+        return { type: EXRAIL_VPIN_FIELD_TYPE, name: param.name, text: '0' }
     }
     if (param.kind === 'code') {
         return { type: EXRAIL_CODE_FIELD_TYPE, name: param.name, text: '' }
@@ -681,5 +746,6 @@ export function registerExrailBlocks(): void {
     Blockly.fieldRegistry.register(EXRAIL_ALIAS_FIELD_TYPE, ExrailAliasField)
     Blockly.fieldRegistry.register(EXRAIL_CODE_FIELD_TYPE, ExrailCodeField)
     Blockly.fieldRegistry.register(EXRAIL_COLOUR_FIELD_TYPE, ExrailColourField)
+    Blockly.fieldRegistry.register(EXRAIL_VPIN_FIELD_TYPE, ExrailVpinField)
     Blockly.defineBlocksWithJsonArray(BLOCK_REGISTRY.map(jsonFor))
 }
