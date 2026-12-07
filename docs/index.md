@@ -20,7 +20,7 @@ with visual editors, while still letting you drop into raw text whenever you wan
 ## What this guide covers
 
 This is a **user guide** — how to use the app once it's installed. For build-from-source instructions, see the
-[repository README](https://github.com/elitemike/DCC-Rail-Commander#readme).
+[repository README](https://github.com/RTS-MikeS/DCC-Rail-Commander#readme).
 
 <div class="grid cards" markdown>
 

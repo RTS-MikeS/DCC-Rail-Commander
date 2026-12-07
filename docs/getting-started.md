@@ -2,7 +2,7 @@
 
 ## Installing
 
-Download the installer for your platform from the [Releases page](https://github.com/elitemike/DCC-Rail-Commander/releases):
+Download the installer for your platform from the [Releases page](https://github.com/RTS-MikeS/DCC-Rail-Commander/releases):
 
 | Platform | File |
 |---|---|
@@ -15,7 +15,7 @@ interpreter and offline PlatformIO Core handle firmware compilation internally.
 
 !!! tip "Building from source"
     If you'd rather run from source or contribute changes, see the
-    [repository README](https://github.com/elitemike/DCC-Rail-Commander#readme) for the `pnpm` development
+    [repository README](https://github.com/RTS-MikeS/DCC-Rail-Commander#readme) for the `pnpm` development
     workflow.
 
 ## First launch

@@ -4,7 +4,7 @@ import type { AvailableUpdate } from '../../../../types/ipc'
 import { UpdaterService } from '../../services/updater.service'
 import { renderReleaseNotes } from '../../utils/release-notes-html'
 
-const RELEASES_URL = 'https://github.com/elitemike/DCC-Rail-Commander/releases'
+const RELEASES_URL = 'https://github.com/RTS-MikeS/DCC-Rail-Commander/releases'
 
 /**
  * Shows what's in an available update (release notes for every version since the running one)

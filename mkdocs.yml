@@ -1,8 +1,8 @@
 site_name: DCC Rail Commander
 site_description: User guide for DCC-Rail-Commander, an Electron/Aurelia installer and configuration tool for DCC-EX Arduino products.
-site_url: https://elitemike.github.io/DCC-Rail-Commander/
-repo_url: https://github.com/elitemike/DCC-Rail-Commander
-repo_name: elitemike/DCC-Rail-Commander
+site_url: https://rts-mikes.github.io/DCC-Rail-Commander/
+repo_url: https://github.com/RTS-MikeS/DCC-Rail-Commander
+repo_name: RTS-MikeS/DCC-Rail-Commander
 edit_uri: edit/main/docs/
 
 docs_dir: docs
@@ -66,7 +66,7 @@ plugins:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/elitemike/DCC-Rail-Commander
+      link: https://github.com/RTS-MikeS/DCC-Rail-Commander
 
 nav:
   - Home: index.md

@@ -1,6 +1,6 @@
 /**
  * Parser and serializer for DCC-EX automation files (myRoster.h, myTurnouts.h, myAutomation.h).
- * Ported from https://github.com/elitemike/dcc-ex_ui — pure TypeScript, no framework dependency.
+ * Ported from https://github.com/RTS-MikeS/dcc-ex_ui — pure TypeScript, no framework dependency.
  */
 
 export interface RosterFunction {

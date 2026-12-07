@@ -82,7 +82,7 @@ export const MOCK_UPDATE_INFO = {
             note:
                 '<h2>Highlights</h2>' +
                 '<ul><li>Mock release note for <strong>99.0.0</strong>.</li>' +
-                '<li>See the <a href="https://github.com/elitemike/DCC-Rail-Commander/releases">releases page</a>.</li></ul>',
+                '<li>See the <a href="https://github.com/RTS-MikeS/DCC-Rail-Commander/releases">releases page</a>.</li></ul>',
         },
         {
             version: '98.0.0',

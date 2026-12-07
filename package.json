@@ -87,7 +87,7 @@
         },
         "publish": {
             "provider": "github",
-            "owner": "elitemike",
+            "owner": "RTS-MikeS",
             "repo": "DCC-Rail-Commander"
         },
         "npmRebuild": false,

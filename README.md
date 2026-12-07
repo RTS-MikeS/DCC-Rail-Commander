@@ -2,7 +2,7 @@
 
 DCC-Rail-Commander is an Electron + Aurelia 2 cross-platform installer for the various Arduino based DCC-EX products.
 
-**[User guide / docs](https://elitemike.github.io/DCC-Rail-Commander/)**
+**[User guide / docs](https://rts-mikes.github.io/DCC-Rail-Commander/)**
 
 > **Compatibility:** DCC-Rail-Commander works exclusively with [DCC-EX](https://dcc-ex.com) products
 > (EX-CommandStation, EX-IOExpander, EX-Turntable). It is **not an official DCC-EX project** and is not
@@ -52,12 +52,9 @@ Binaries will be made available to allow DCC-Rail-Commander to be run on:
 
 ### Install and run
 
-> **Note:** this repo is still hosted at `elitemike/EX-Installer` on GitHub pending a repository rename; the
-> clone URL below will need updating once that rename happens.
-
 ```shell
-git clone https://github.com/elitemike/EX-Installer.git
-cd EX-Installer
+git clone https://github.com/RTS-MikeS/DCC-Rail-Commander.git
+cd DCC-Rail-Commander
 pnpm install       # also downloads the bundled Python/PlatformIO toolchain (postinstall, network required once)
 pnpm dev           # start the app with hot reload
 pnpm dev:mock      # start with fake USB/serial devices, no hardware needed
