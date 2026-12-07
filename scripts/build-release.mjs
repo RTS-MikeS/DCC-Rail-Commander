@@ -14,7 +14,7 @@ import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import yaml from 'js-yaml'
+import * as yaml from 'js-yaml'
 import { isChannelFile, mergeUpdateInfo } from './merge-update-info.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
