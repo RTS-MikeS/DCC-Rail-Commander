@@ -635,8 +635,8 @@ test.describe('EXRAIL block canvas', () => {
         expect(await swatch.evaluate((el) => (el as SVGElement).style.fill)).toBe('rgb(255, 100, 0)')
     })
 
-    test('the general Blink block names a NeoPixel and suggests the project\'s pixels', async ({ workspacePage: page }) => {
-        // A 16-pixel NeoPixel driver (the default count) gives the pin field something to suggest.
+    test('the general Blink block picks its pin from a dropdown of the project\'s pixels', async ({ workspacePage: page }) => {
+        // A 16-pixel NeoPixel driver (the default count) gives the pin dropdown something to list.
         await page.getByText('Accessories', { exact: true }).first().click()
         await expect(page.locator('hal-devices-form')).toBeVisible()
         await page.locator('hal-devices-form select').first().selectOption({ label: 'NeoPixel Driver' })
@@ -663,20 +663,14 @@ test.describe('EXRAIL block canvas', () => {
         const pinField = page.locator('.blocklyEditableField', { hasText: `Yard lights pixel 3 (${start + 2})` })
         await expect(pinField).toHaveCount(1)
 
-        // Editing offers every pixel as a suggestion, but any pin can still be typed.
+        // Clicking opens a dropdown listing every pixel by name, like the NeoPixel block's.
         await pinField.click()
-        const input = page.locator('.blocklyHtmlInput')
-        await expect(input).toBeVisible()
-        const listId = await input.getAttribute('list')
-        expect(listId).toBeTruthy()
-        const options = page.locator(`datalist#${listId} option`)
-        await expect(options).toHaveCount(16)
-        await expect(options.first()).toHaveAttribute('label', `Yard lights pixel 1 (${start})`)
+        const items = page.locator('.blocklyMenu .blocklyMenuItem')
+        await expect(items).toHaveCount(16)
+        await expect(items.first()).toHaveText(`Yard lights pixel 1 (${start})`)
 
-        await input.fill(String(start))
-        await page.keyboard.press('Enter')
+        await items.first().click()
         await expect.poll(() => getOutputPaneText(page)).toContain(`BLINK(${start}, 250, 750)`)
-        await expect(page.locator(`datalist#${listId}`)).toHaveCount(0)
     })
 
     test.describe('STEALTH code field (Monaco popup editor)', () => {

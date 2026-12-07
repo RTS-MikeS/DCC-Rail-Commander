@@ -166,9 +166,9 @@ test.describe('Aliases Editor', () => {
         await expect(page.locator('aliases-editor [data-testid="folder-row"]', { hasText: 'Yard' })).toBeVisible()
         await expect(page.locator('aliases-editor [data-testid="folder-row"]', { hasText: 'Spare' })).toBeVisible()
 
-        // Move MAIN_SW into Spare with the card's Folder dropdown.
-        await treeItems(page).filter({ hasText: 'MAIN_SW' }).click()
-        await page.locator('aliases-editor [data-testid="alias-folder"]').selectOption('Spare')
+        // Move MAIN_SW into Spare by dragging it in the tree; the card shows the folder read-only.
+        await treeItems(page).filter({ hasText: 'MAIN_SW' }).dragTo(page.locator('aliases-editor [data-testid="folder-row"]', { hasText: 'Spare' }))
+        await expect(page.locator('aliases-editor [data-testid="folder-row"]', { hasText: 'Spare' })).toContainText('1')
 
         await switchToRaw(page)
         await expect(page.locator('div.monaco-editor')).toContainText('@tree: Spare')

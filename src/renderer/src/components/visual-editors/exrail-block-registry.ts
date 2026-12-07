@@ -1599,7 +1599,7 @@ const BASE_BLOCK_REGISTRY: BlockTypeDef[] = [
         color: '#616a6b',
         category: 'Output',
         params: [
-            { name: 'vpin', label: 'Vpin', kind: 'vpin' },
+            { name: 'vpin', label: 'Pin', kind: 'outputPinRef' },
             { name: 'rest', label: 'Additional pins (comma-separated)', kind: 'string', variadic: true },
         ],
         isAvailable: () => true,
@@ -1614,7 +1614,7 @@ const BASE_BLOCK_REGISTRY: BlockTypeDef[] = [
         color: '#616a6b',
         category: 'Output',
         params: [
-            { name: 'vpin', label: 'Vpin', kind: 'vpin' },
+            { name: 'vpin', label: 'Pin', kind: 'outputPinRef' },
             { name: 'rest', label: 'Additional pins (comma-separated)', kind: 'string', variadic: true },
         ],
         isAvailable: () => true,
@@ -1629,7 +1629,7 @@ const BASE_BLOCK_REGISTRY: BlockTypeDef[] = [
         color: '#616a6b',
         category: 'Output',
         params: [
-            { name: 'vpin', label: 'Vpin', kind: 'vpin' },
+            { name: 'vpin', label: 'Pin', kind: 'outputPinRef' },
             { name: 'onDuty', label: 'On duration', kind: 'number', default: 250 },
             { name: 'offDuty', label: 'Off duration', kind: 'number', default: 250 },
         ],

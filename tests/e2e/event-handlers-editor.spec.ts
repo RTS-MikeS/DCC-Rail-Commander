@@ -23,9 +23,14 @@ function addSelect(page: import('@playwright/test').Page) {
     return page.getByTestId('add-handler-select')
 }
 
+/** Tree header "+" → pick the event in the Add Event Handler dialog → Add. */
 async function addHandler(page: import('@playwright/test').Page, command: string) {
+    await page.locator('event-handlers-editor').getByTestId('tree-add-item').click()
+    const dialog = page.getByTestId('add-event-handler-dialog')
+    await dialog.waitFor({ state: 'visible', timeout: 5_000 })
     await addSelect(page).selectOption(command)
-    await page.getByTestId('add-handler-button').click()
+    await dialog.getByTestId('add-handler-confirm').click()
+    await expect(dialog).toHaveCount(0)
 }
 
 async function getOutputPaneText(page: import('@playwright/test').Page): Promise<string> {
@@ -41,6 +46,8 @@ test.describe('Event Handlers editor', () => {
 
     test('gates the Add options by isAvailable — turnout-scoped offered, sensor-scoped not (no sensors seeded)', async ({ workspacePage: page }) => {
         await openEventHandlersEditor(page)
+        await page.locator('event-handlers-editor').getByTestId('tree-add-item').click()
+        await page.getByTestId('add-event-handler-dialog').waitFor({ state: 'visible', timeout: 5_000 })
         const optionTexts = await addSelect(page).locator('option').allTextContents()
         expect(optionTexts).toContain('On turnout closed')
         expect(optionTexts).toContain('On turnout thrown')
@@ -115,7 +122,7 @@ test.describe('Event Handlers editor', () => {
         await expect(page.locator('event-handlers-editor [data-testid="tree-item"]')).toHaveCount(1)
 
         // Cancelling the confirm dialog must keep the handler.
-        const removeBtn = page.locator('event-handlers-editor [data-testid="tree-item"] button[title="Remove"]')
+        const removeBtn = page.locator('event-handlers-editor [data-testid="tree-item"] [data-testid="tree-item-delete"]')
         await removeBtn.click()
         await answerConfirmDialog(page, 'cancel')
         await expect(page.locator('event-handlers-editor [data-testid="tree-item"]')).toHaveCount(1)

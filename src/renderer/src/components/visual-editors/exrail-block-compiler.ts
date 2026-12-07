@@ -10,8 +10,8 @@
  */
 
 import type { ExrailCompletionData } from '../../utils/exrail-completions'
-import type { AliasTargetType, SignalEntry } from '../../utils/myAutomationParser'
-import { parseAliasNumericValue, signalId } from '../../utils/myAutomationParser'
+import type { AliasEntry, AliasTargetType, SignalEntry } from '../../utils/myAutomationParser'
+import { inferAliasTypes, parseAliasNumericValue, signalId } from '../../utils/myAutomationParser'
 import type { NeoPixelRange } from '../../config/hal-devices'
 
 // ── Block type registry shapes ────────────────────────────────────────────
@@ -29,10 +29,10 @@ export type BlockParamKind =
      *  plus its NeoPixel signals (a NEOPIXEL_SIGNAL's id is its pixel's VPin). Like every ref kind,
      *  an unlisted value is kept, not discarded. */
     | 'pixelRef'
-    /** Any output VPin — typed freely as a number or an ALIAS name (an LED on a pin, a NeoPixel,
-     *  ...), with the project's NeoPixels offered as suggestions (see vpinSuggestions()). Not a ref
-     *  kind: nothing restricts it to known objects. */
-    | 'vpin'
+    /** An output VPin for SET/RESET/BLINK — offered only as pins the project defines as outputs:
+     *  NeoPixels (as pixelRef), the LED pins of pin signals, and aliases naming one of those or a
+     *  plain pin (see outputPinOptions()). Like every ref kind, an unlisted value is kept. */
+    | 'outputPinRef'
     | 'number'
     /** An RGB colour that spans THREE consecutive EXRAIL arguments (`r, g, b`, each 0-255) but is
      *  one field on the block — a colour picker. Its value is `#rrggbb`. See parseArgsForParams. */
@@ -96,6 +96,32 @@ function pixelOptions(defined: DefinedObjects): RefOption[] {
         if (s.type === 'NEOPIXEL') labels.set(s.id, s.description ? `${s.description} (${s.id})` : `NeoPixel signal ${s.id}`)
     }
     return [...labels.entries()].sort((a, b) => a[0] - b[0]).map(([value, label]) => ({ value, label }))
+}
+
+/** One option per pin the project drives as an output, sorted by VPin: every NeoPixel (see
+ *  pixelOptions()) and each LED pin of a pin signal. Sensors, turnouts and DCC signals aren't
+ *  outputs SET/RESET/BLINK can usefully drive, so they're left out. */
+function outputPinOptions(defined: DefinedObjects): RefOption[] {
+    const labels = new Map<number, string>()
+    for (const s of defined.signals) {
+        if (s.type !== 'PIN') continue
+        const name = s.description || `Signal ${s.red}`
+        for (const [role, pin] of [['red', s.red], ['amber', s.amber], ['green', s.green]] as const) {
+            if (pin > 0 && !labels.has(pin)) labels.set(pin, `${name} ${role} LED (${pin})`)
+        }
+    }
+    for (const o of pixelOptions(defined)) labels.set(Number(o.value), o.label)
+    return [...labels.entries()].sort((a, b) => a[0] - b[0]).map(([value, label]) => ({ value, label }))
+}
+
+/** Whether an alias belongs in an outputPinRef list: it names one of the listed output pins, or
+ *  it's an untyped alias whose number is no configured object at all — i.e. a plain pin, such as
+ *  `ALIAS(STATION_LED, 25)` for an LED wired straight to the board. */
+function isOutputPinAlias(alias: AliasEntry, defined: DefinedObjects, listed: Set<number>): boolean {
+    const n = parseAliasNumericValue(alias.value)
+    if (n === null) return false
+    if (listed.has(n)) return true
+    return !alias.aliasType && inferAliasTypes(alias, defined).length === 0
 }
 
 export interface BlockTypeDef {
@@ -197,6 +223,8 @@ const ALIAS_TARGETS_FOR_KIND: Partial<Record<BlockParamKind, AliasTargetType[]>>
     signalRef: ['Signal'],
     // Plain pixels have no alias type of their own, so untyped aliases are accepted too (below).
     pixelRef: ['Signal'],
+    // Narrowed further by isOutputPinAlias().
+    outputPinRef: ['Signal'],
     rosterRef: ['Roster'],
     routeOrSequenceRef: ['Route', 'Sequence'],
 }
@@ -247,6 +275,9 @@ export function optionsForRefKind(
         case 'pixelRef':
             options = pixelOptions(defined)
             break
+        case 'outputPinRef':
+            options = outputPinOptions(defined)
+            break
         default:
             return []
     }
@@ -258,6 +289,9 @@ export function optionsForRefKind(
             // Only aliases naming one of the listed pixels — a pin/DCC signal's alias isn't a pixel.
             const pixelIds = new Set(options.map((o) => o.value))
             relevantAliases = relevantAliases.filter((a) => pixelIds.has(parseAliasNumericValue(a.value) ?? NaN))
+        } else if (kind === 'outputPinRef') {
+            const pinIds = new Set(options.map((o) => Number(o.value)))
+            relevantAliases = relevantAliases.filter((a) => isOutputPinAlias(a, defined, pinIds))
         }
         const aliasedIds = new Set(
             relevantAliases.map((a) => parseAliasNumericValue(a.value)).filter((id): id is number => id !== null),
@@ -279,11 +313,6 @@ export function optionsForRefKind(
     return options
 }
 
-/** Suggestions for a 'vpin' param: the project's NeoPixels (by alias where one exists). */
-export function vpinSuggestions(defined: DefinedObjects): RefOption[] {
-    return optionsForRefKind('pixelRef', defined, undefined)
-}
-
 /**
  * Rewrites a ref-kind param value stored as a raw numeric ID to its alias name, if one now
  * covers that id — e.g. a THROW(201) written before `ALIAS(mysidingpoint, 201)` existed should
@@ -297,7 +326,13 @@ export function canonicalRefValue(kind: BlockParamKind, defined: DefinedObjects,
     if (!aliasTargets) return value
     const numericId = typeof value === 'number' ? value : (isPlainInt(value) ? Number(value) : null)
     if (numericId === null) return value
-    const match = defined.aliases.find((a) => (!a.aliasType || aliasTargets.includes(a.aliasType)) && parseAliasNumericValue(a.value) === numericId)
+    let candidates = defined.aliases.filter((a) => !a.aliasType || aliasTargets.includes(a.aliasType))
+    if (kind === 'outputPinRef') {
+        // Only an alias the dropdown would offer — never e.g. a turnout's alias that shares the number.
+        const pinIds = new Set(outputPinOptions(defined).map((o) => Number(o.value)))
+        candidates = candidates.filter((a) => isOutputPinAlias(a, defined, pinIds))
+    }
+    const match = candidates.find((a) => parseAliasNumericValue(a.value) === numericId)
     return match ? match.name : value
 }
 
@@ -438,7 +473,7 @@ function stripQuotes(value: string): string {
 }
 
 /** Every param kind that refers to another object by numeric ID *or* an ALIAS(name) identifier. */
-export const REF_KINDS = new Set<BlockParamKind>(['turnoutRef', 'sensorRef', 'signalRef', 'rosterRef', 'routeOrSequenceRef', 'trackRef', 'pixelRef'])
+export const REF_KINDS = new Set<BlockParamKind>(['turnoutRef', 'sensorRef', 'signalRef', 'rosterRef', 'routeOrSequenceRef', 'trackRef', 'pixelRef', 'outputPinRef'])
 
 /** How many EXRAIL arguments one param occupies — a 'colour' is three (r, g, b), everything else one. */
 export function argWidth(p: BlockParamDef): number {
@@ -527,7 +562,7 @@ export function parseArgsForParams(
         const value = argValues[i]
         if (p.kind === 'string') {
             values[p.name] = stripQuotes(value)
-        } else if (REF_KINDS.has(p.kind) || p.kind === 'vpin') {
+        } else if (REF_KINDS.has(p.kind)) {
             // A ref arg is either a raw numeric ID or an ALIAS(name) identifier —
             // e.g. THROW(mysidingpoint). Number()-coercing the latter produced NaN.
             values[p.name] = isPlainInt(value) ? Number(value) : value

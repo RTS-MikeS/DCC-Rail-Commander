@@ -41,6 +41,11 @@
                                 blur.trigger="updateAutomation(state.automations.indexOf(selectedAutomation), selectedAutomation)"
                                 placeholder="Description" aria-label="Automation description"
                                 class="flex-1 min-w-0 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1 text-sm placeholder-gray-400 dark:placeholder-gray-600 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors" />
+                            <span if.bind="selectedAutomation.folder" data-testid="entry-folder" title="Folder. Drag the entry in the tree to move it."
+                                class="flex items-baseline gap-1.5 shrink-0 max-w-[40%] min-w-0">
+                                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Folder</span>
+                                <span class="text-sm text-gray-500 dark:text-gray-400 truncate">${selectedAutomation.folder}</span>
+                            </span>
                         </div>
                         <div class="flex items-center gap-2 px-3 py-2 border-b border-gray-200 dark:border-white/10 shrink-0">
                             <input type="text" value.two-way="selectedAutomation.comment"

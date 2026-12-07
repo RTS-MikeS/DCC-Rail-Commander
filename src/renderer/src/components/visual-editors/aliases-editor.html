@@ -21,7 +21,7 @@
         <div class.bind="activeTab === 'visual' ? 'flex flex-1 min-h-0 overflow-hidden' : 'hidden'"
             style="flex:1;min-height:0;overflow:hidden;">
             <folder-tree-panel items.bind="state.aliases" folders.bind="state.aliasFolders"
-                selected-folder.two-way="selectedFolder" selected-index.two-way="selectedIndex" label="Aliases" item-label.bind="itemLabel" add-title="Add alias" on-add-item.bind="openAddDialog"
+                selected-folder.two-way="selectedFolder" selected-index.two-way="selectedIndex" label="Aliases" item-label.bind="itemLabel" add-title="Add alias" on-add-item.bind="openAddDialog" on-remove-item.bind="removeFromTree"
                 on-add.bind="addFolder" on-rename.bind="renameFolder" on-remove.bind="removeFolder" on-move.bind="moveToFolder"></folder-tree-panel>
             <div class="flex-1 overflow-y-auto p-4">
                 <p class="text-xs text-gray-500 mb-3">Friendly names for the ID of a Roster, Turnout, Sensor,
@@ -63,13 +63,9 @@
                         </div>
                         <span
                             class="mb-0.5 px-2 py-1.5 rounded-md text-xs bg-gray-900/5 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 whitespace-nowrap">${getAliasTypeLabel(state.aliases[idx])}</span>
-                        <div if.bind="folderPaths.length > 0" class="flex flex-col gap-1">
+                        <div if.bind="state.aliases[idx].folder" class="flex flex-col gap-1" data-testid="alias-folder">
                             <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Folder</label>
-                            <select data-testid="alias-folder" value.bind="state.aliases[idx].folder || ''" change.trigger="moveToFolder(idx, $event.target.value)"
-                                class="bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2 py-1.5 text-sm outline-none focus:border-blue-500">
-                                <option value="">(none)</option>
-                                <option repeat.for="f of folderPaths" value.bind="f">${f}</option>
-                            </select>
+                            <span class="py-1.5 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">${state.aliases[idx].folder}</span>
                         </div>
                         <button click.trigger="removeAlias(idx)" aria-label="Delete" title="Delete"
                             class="w-7 h-7 flex items-center justify-center rounded-md bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-gray-900 dark:hover:text-white text-base font-bold transition-colors shrink-0">&times;</button>

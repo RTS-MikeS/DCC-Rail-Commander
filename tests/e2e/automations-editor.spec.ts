@@ -110,11 +110,11 @@ test.describe('Automations Editor', () => {
         await descInput.blur()
 
         // Cancelling the confirm dialog must keep the automation.
-        await automationListItems(page).first().locator('button[title="Remove"]').click()
+        await automationListItems(page).first().locator('[data-testid="tree-item-delete"]').click()
         await answerConfirmDialog(page, 'cancel')
         await expect(automationListItems(page)).toHaveCount(1)
 
-        await automationListItems(page).first().locator('button[title="Remove"]').click()
+        await automationListItems(page).first().locator('[data-testid="tree-item-delete"]').click()
         await answerConfirmDialog(page, 'confirm')
 
         await expect(page.getByText('No automations.').first()).toBeVisible()

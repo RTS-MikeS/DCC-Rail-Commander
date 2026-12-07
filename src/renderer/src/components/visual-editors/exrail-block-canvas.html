@@ -3,13 +3,13 @@
         <div if.bind="parseError" class="px-3 py-2 text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border-b border-amber-500/20">
             Couldn't load this body into Blocks mode: ${parseError}
         </div>
-        <div class="flex items-center justify-end gap-2 px-3 py-1.5 border-b border-gray-200 dark:border-white/10 shrink-0">
-            <span if.bind="!editing" class="text-xs text-gray-500 dark:text-gray-400">Read-only</span>
+        <div class="flex items-center justify-start gap-2 px-3 py-1.5 border-b border-gray-200 dark:border-white/10 shrink-0">
             <button type="button" click.trigger="toggleEditing()" data-testid="exrail-edit-toggle"
                 class="px-2.5 py-1 rounded text-xs font-medium"
                 class.bind="editing ? 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300' : 'bg-blue-600 text-white'">
                 ${editing ? 'Done editing' : 'Edit'}
             </button>
+            <span if.bind="!editing" class="text-xs text-gray-500 dark:text-gray-400">Read-only</span>
         </div>
         <!-- Syncfusion Splitter: pane 1 is the palette+canvas row (unchanged from before), pane 2 is
              an always-visible readonly pane showing the full on-disk shape of this route/sequence —

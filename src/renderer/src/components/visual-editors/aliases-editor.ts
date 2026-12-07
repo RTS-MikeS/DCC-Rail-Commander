@@ -3,7 +3,6 @@ import { IDialogService } from '@aurelia/dialog'
 import { confirmAction } from '../../utils/confirm-action'
 import { ConfigEditorState } from '../../models/config-editor-state'
 import type { AliasEntry, AliasTargetType } from '../../utils/myAutomationParser'
-import { allFolderPaths } from '../../utils/folder-tree'
 import type { AddAliasResult } from '../dialogs/add-alias-dialog'
 import { EditorDefaultViewService } from '../../services/editor-default-view.service'
 
@@ -90,6 +89,8 @@ export class AliasesEditorCustomElement {
         this.selectedIndex = this.state.aliases.findIndex(a => a.name === candidate.name)
     }
 
+    removeFromTree = (index: number): void => { void this.removeAlias(index) }
+
     async removeAlias(idx: number) {
         const entry = this.state.aliases[idx]
         if (!entry) return
@@ -137,10 +138,6 @@ export class AliasesEditorCustomElement {
 
     get selectedIndices(): number[] {
         return this.selectedIndex >= 0 && this.selectedIndex < this.state.aliases.length ? [this.selectedIndex] : []
-    }
-
-    get folderPaths(): string[] {
-        return allFolderPaths(this.state.aliases, this.state.aliasFolders)
     }
 
     itemLabel = (item: AliasEntry): string => item.name

@@ -103,6 +103,11 @@
                             <div class="flex items-center gap-2 mb-4">
                                 <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kind</span>
                                 <span data-testid="turnout-kind" class="text-sm font-medium text-gray-800 dark:text-gray-200">${kindLabel}</span>
+                                <span if.bind="turnoutLocation" data-testid="entry-folder" title="Folder. Drag the entry in the tree to move it."
+                                    class="flex items-baseline gap-1.5 ml-auto shrink-0 max-w-[50%] min-w-0">
+                                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">${turnoutLocation.caption}</span>
+                                    <span class="text-sm text-gray-500 dark:text-gray-400 truncate">${turnoutLocation.text}</span>
+                                </span>
                             </div>
                         <!-- Input form: SERVO_TURNOUT -->
                         <div if.bind="editBuffer.type === 'SERVO'">
@@ -466,21 +471,6 @@
                                 </div>
                             </div>
                         </div>
-
-                            <!-- Location + Alias: shared across all turnout kinds. -->
-                            <div class="flex flex-col gap-4 mt-4">
-                            <!-- Where this turnout sits in the sidebar tree — organisation only. -->
-                            <div class="flex flex-col gap-1.5">
-                                <label for="turnout-location"
-                                    class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Location</label>
-                                <select id="turnout-location" data-testid="turnout-location"
-                                    class="bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors"
-                                    value.bind="locationValue" change.trigger="onLocationChange()">
-                                    <option repeat.for="o of locationOptions" value.bind="o.value">${o.label}</option>
-                                </select>
-                                <p class="text-[11px] text-gray-500">Only organises this list. Nest under a Virtual turnout to make it a branch.</p>
-                            </div>
-                                                        </div>
                         </div>
 
                         <!-- Configuration (SERVO only): read-only values + angle bar; the modal is the only way to change them. -->

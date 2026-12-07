@@ -899,14 +899,9 @@ export class RosterEditorCustomElement {
         return this.selectedFolder ? itemIndicesUnder(this.state.roster, this.selectedFolder).length : 0
     }
 
-    /** The folder select in a loco's detail pane (value '' = top level). */
+    /** The read-only folder label in a loco's detail pane ('' = top level, label hidden). Moving is done by dragging in the tree. */
     get locoFolder(): string {
         return this.editBufferIndex !== null ? this.state.roster[this.editBufferIndex]?.folder ?? '' : ''
-    }
-
-    onLocoFolderChange(folder: string): void {
-        if (this.editBufferIndex === null) return
-        this.moveLocoToFolder(this.editBufferIndex, folder)
     }
 
     moveLocoToFolder(index: number, folder: string): void {

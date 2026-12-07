@@ -3,14 +3,11 @@ import { IDialogService } from '@aurelia/dialog'
 import { confirmAction, withAliasNote } from '../../utils/confirm-action'
 import { ConfigEditorState } from '../../models/config-editor-state'
 import { NEOPIXEL_SIGNAL_DEFAULT_COLOURS, signalId, type SignalEntry, type SignalInitialState } from '../../utils/myAutomationParser'
-import { colourToCss, presetName } from '../../config/neopixel-colours'
 import { computeVpinForChannel, getAvailableChannelOptions, getBoardSources } from '../../utils/vpin-picker-logic'
-import { allFolderPaths } from '../../utils/folder-tree'
 import { EditorDefaultViewService } from '../../services/editor-default-view.service'
 import { ToastService } from '../../services/toast.service'
 
 type SignalKind = SignalEntry['type']
-type NeoColourKey = 'redColour' | 'amberColour' | 'greenColour'
 /** First custom colour offered when a NeoPixel signal's Initial is switched to Custom. */
 const DEFAULT_CUSTOM_COLOUR = 0xffffff
 
@@ -80,10 +77,6 @@ export class SignalsEditorCustomElement {
         return this.selectedIndex >= 0 && this.selectedIndex < this.state.signals.length ? [this.selectedIndex] : []
     }
 
-    get folderPaths(): string[] {
-        return allFolderPaths(this.state.signals, this.state.signalFolders)
-    }
-
     itemLabel = (item: SignalEntry, index: number): string => item.description || `Signal ${index + 1}`
     itemWarn = (item: SignalEntry): boolean => this.state.signalIdsNeedingAlias.has(signalId(item))
 
@@ -107,19 +100,6 @@ export class SignalsEditorCustomElement {
         this._rowBeforeEdit.clear()  // the rows were just re-parsed; old baselines no longer apply
     }
 
-    readonly signalKinds: { value: SignalKind; label: string }[] = [
-        { value: 'PIN', label: 'Pins (red/amber/green)' },
-        { value: 'DCC', label: 'DCC accessory' },
-        { value: 'NEOPIXEL', label: 'NeoPixel (one pixel, 3 colours)' },
-    ]
-
-    /** The three aspects of a NeoPixel signal, in display order — read-only swatches (the aspect colours are fixed). */
-    readonly neoAspects: { key: NeoColourKey; label: string }[] = [
-        { key: 'redColour', label: 'Red' },
-        { key: 'amberColour', label: 'Amber' },
-        { key: 'greenColour', label: 'Green' },
-    ]
-
     /**
      * Sets (or, for '', clears) a NeoPixel signal's power-up state — written to myStartup.h's
      * AUTOSTART block. 'CUSTOM' keeps the signal's custom colour (White the first time); any other
@@ -132,15 +112,6 @@ export class SignalsEditorCustomElement {
         if (!value) return this.updateSignal(idx, rest)
         if (value === 'CUSTOM') return this.updateSignal(idx, { ...rest, initialState: 'CUSTOM', customColour: customColour ?? DEFAULT_CUSTOM_COLOUR })
         this.updateSignal(idx, { ...rest, initialState: value as SignalInitialState })
-    }
-
-    colourCss(c: number): string {
-        return colourToCss(c)
-    }
-
-    /** Preset name (e.g. "Amber") or #rrggbb — for the aspect chips' tooltips. */
-    colourLabel(c: number): string {
-        return presetName(c) ?? colourToCss(c)
     }
 
     /** Passed to <neopixel-colour-picker on-change.bind>: sets the signal's custom (startup) colour. */
@@ -166,6 +137,9 @@ export class SignalsEditorCustomElement {
         }
         return 0
     }
+
+    addFromTree = (): void => this.addSignal()
+    removeFromTree = (index: number): void => { void this.removeSignal(index) }
 
     addSignal() {
         const folder = this.selectedIndex >= 0 ? this.state.signals[this.selectedIndex]?.folder ?? '' : this.selectedFolder

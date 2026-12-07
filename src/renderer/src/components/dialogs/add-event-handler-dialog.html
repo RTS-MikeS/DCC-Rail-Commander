@@ -1,0 +1,31 @@
+<template>
+    <div class="fixed inset-0 bg-black/60 flex items-center justify-center z-50" data-testid="add-event-handler-dialog">
+        <div class="bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-xl shadow-2xl max-w-sm w-full mx-4">
+            <div class="p-5 flex flex-col gap-3">
+                <h2 class="text-base font-semibold text-gray-900 dark:text-white">Add Event Handler</h2>
+                <div class="flex flex-col gap-1.5">
+                    <label for="add-event-handler-select"
+                        class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Event</label>
+                    <!-- Bound to-view + change, not two-way: a select's value is applied before repeated options exist. -->
+                    <select id="add-event-handler-select" data-testid="add-handler-select" autofocus
+                        value.to-view="selected" change.trigger="selected = $event.target.value" keydown.trigger="onKeydown($event)"
+                        class="bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors">
+                        <optgroup repeat.for="group of groups" label.bind="group.category">
+                            <option repeat.for="def of group.defs" value.bind="def.id" selected.bind="def.id === selected">${def.label}</option>
+                        </optgroup>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 px-5 py-4 border-t border-gray-200 dark:border-white/10">
+                <button click.trigger="cancel()"
+                    class="px-4 py-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white bg-gray-900/5 dark:bg-white/5 hover:bg-gray-900/10 dark:hover:bg-white/10 rounded-lg transition-colors">
+                    Cancel
+                </button>
+                <button click.trigger="ok()" data-testid="add-handler-confirm" disabled.bind="!selected"
+                    class="px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed">
+                    Add
+                </button>
+            </div>
+        </div>
+    </div>
+</template>

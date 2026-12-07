@@ -550,44 +550,23 @@ describe('TurnoutEditorCustomElement tree placement', () => {
         expect(written.folder).toBe('Moved/Here')
     })
 
-    it('onLocationChange moves the selected turnout and falls back to its real location if the move is refused', () => {
-        const t = { type: 'SERVO' as const, id: 1, pin: 101, activeAngle: 400, inactiveAngle: 100, profile: 'Slow' as const, description: 'T1', comment: '', defaultState: 'CLOSED' as const }
-        const moveTurnoutTo = vi.fn().mockReturnValueOnce(true).mockReturnValueOnce(false)
-        const editor = Object.create(TurnoutEditorCustomElement.prototype) as TurnoutEditorCustomElement
-        Object.assign(editor, {
-            state: { turnouts: [t], moveTurnoutTo },
-            editBuffer: { ...t },
-            editBufferIndex: 0,
-            errorMessage: '',
-            locationValue: 'folder:Yard',
-            commitBuffer: vi.fn(),
-            _afterTreeChange: vi.fn(),
-        })
-
-        editor.onLocationChange()
-        expect(moveTurnoutTo).toHaveBeenLastCalledWith(0, { folder: 'Yard' })
-
-        editor.locationValue = 'parent:9'
-        editor.onLocationChange()
-        expect(moveTurnoutTo).toHaveBeenLastCalledWith(0, { parentId: 9 })
-        expect(editor.locationValue).toBe('root') // refused → snaps back to where the turnout actually is
-    })
-
-    it('locationOptions lists top level, folders, and other VIRTUAL turnouts — but not itself or its own descendants', () => {
+    it('turnoutLocation shows the folder or VIRTUAL parent read-only, and nothing at the top level', () => {
         const turnouts = [
-            { type: 'VIRTUAL', id: 1, description: 'Parent', comment: '', defaultState: 'CLOSED', folder: 'Yard' },
+            { type: 'VIRTUAL', id: 1, description: 'Parent', comment: '', defaultState: 'CLOSED', folder: 'Yard/East' },
             { type: 'VIRTUAL', id: 2, description: 'Child', comment: '', defaultState: 'CLOSED', parentId: 1 },
             { type: 'VIRTUAL', id: 3, description: 'Other', comment: '', defaultState: 'CLOSED' },
         ]
         const editor = Object.create(TurnoutEditorCustomElement.prototype) as TurnoutEditorCustomElement
-        Object.assign(editor, {
-            state: { turnouts, turnoutFolders: ['Spare'], getPrimaryAliasNameForId: () => '' },
-            editBufferIndex: 0, // "Parent" selected
-        })
+        Object.assign(editor, { state: { turnouts, getPrimaryAliasNameForId: () => '' }, editBufferIndex: 0 })
 
-        const values = editor.locationOptions.map(o => o.value)
-
-        expect(values).toEqual(['root', 'folder:Spare', 'folder:Yard', 'parent:3'])
+        expect(editor.turnoutLocation).toEqual({ caption: 'Folder', text: 'Yard/East' })
+        editor.editBufferIndex = 1
+        expect(editor.turnoutLocation?.caption).toBe('Under')
+        expect(editor.turnoutLocation?.text).toContain('Parent')
+        editor.editBufferIndex = 2
+        expect(editor.turnoutLocation).toBeNull()
+        editor.editBufferIndex = null
+        expect(editor.turnoutLocation).toBeNull()
     })
 })
 

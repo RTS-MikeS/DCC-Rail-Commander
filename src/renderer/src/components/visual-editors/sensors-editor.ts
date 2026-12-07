@@ -2,7 +2,6 @@ import { resolve } from 'aurelia'
 import { IDialogService } from '@aurelia/dialog'
 import { confirmAction, withAliasNote } from '../../utils/confirm-action'
 import { ConfigEditorState } from '../../models/config-editor-state'
-import { allFolderPaths } from '../../utils/folder-tree'
 import type { SensorEntry } from '../../utils/myAutomationParser'
 import { ToastService } from '../../services/toast.service'
 import { EditorDefaultViewService } from '../../services/editor-default-view.service'
@@ -103,10 +102,6 @@ export class SensorsEditorCustomElement {
         return this.selectedIndex >= 0 && this.selectedIndex < this.state.sensors.length ? [this.selectedIndex] : []
     }
 
-    get folderPaths(): string[] {
-        return allFolderPaths(this.state.sensors, this.state.sensorFolders)
-    }
-
     itemLabel = (item: SensorEntry): string => (item.description ? `${item.description} (${item.id})` : `Sensor ${item.id}`)
 
     addFolder = (path: string): boolean => this.state.addFolderTo('sensors', path)
@@ -121,6 +116,9 @@ export class SensorsEditorCustomElement {
         this.rawSnapshot = text
         this.state.setSensorsFromRaw(text)
     }
+
+    addFromTree = (): void => this.addSensor()
+    removeFromTree = (index: number): void => { void this.removeSensor(index) }
 
     addSensor() {
         const folder = this.selectedIndex >= 0 ? this.state.sensors[this.selectedIndex]?.folder ?? '' : this.selectedFolder

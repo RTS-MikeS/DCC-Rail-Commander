@@ -8,7 +8,7 @@
  * Run: pnpm test:e2e --grep "Tree grouping"
  */
 
-import { test, expect } from './fixtures'
+import { test, expect, answerConfirmDialog } from './fixtures'
 import type { Page } from '@playwright/test'
 
 async function openEditor(page: Page, label: string) {
@@ -50,6 +50,9 @@ test.describe('Tree grouping', () => {
             const folder = page.getByTestId('folder-row').filter({ hasText: 'Yard' })
             await expect(folder).toContainText('1')
             await expect(page.getByTestId('tree-item')).toHaveCount(before + 1)
+            // The new entry's header shows its folder read-only, like every other editor.
+            await expect(page.getByTestId('entry-folder')).toContainText('Yard')
+            await expect(page.getByTestId('entry-folder').locator('select, input')).toHaveCount(0)
 
             const raw = await rawText(page)
             expect(raw).toContain('// @tree: Yard')
@@ -65,6 +68,8 @@ test.describe('Tree grouping', () => {
         await expect(page.getByTestId('tree-item')).toHaveCount(1)
         await expect(page.getByTestId('folder-row')).toContainText('1')
         await expect(page.getByTestId('signal-row')).toHaveCount(1)
+        await expect(page.getByTestId('signal-folder')).toContainText('Yard')
+        await expect(page.getByTestId('signal-folder').locator('select, input')).toHaveCount(0)
 
         await page.getByRole('button', { name: 'Add Signal' }).click()
         await expect(page.getByTestId('tree-item')).toHaveCount(2)
@@ -74,14 +79,57 @@ test.describe('Tree grouping', () => {
         expect(raw).toContain('// @tree: Yard')
         expect(raw).toContain('SIGNAL(')
     })
+    test('Signals: Add sits beside the New folder button in the tree header; a signal deletes via its × icon or the right-click menu', async ({ workspacePage: page }) => {
+        await openEditor(page, 'Signals')
+        const header = page.getByTestId('folder-tree-panel')
+        await expect(header.getByTestId('tree-add-item')).toHaveAttribute('title', 'Add signal')
+        // No separate Add button left in the right pane.
+        await expect(page.locator('signals-editor').getByRole('button', { name: 'Add Signal', exact: true })).toHaveCount(0)
+
+        await header.getByTestId('tree-add-item').click()
+        await header.getByTestId('tree-add-item').click()
+        await expect(page.getByTestId('tree-item')).toHaveCount(2)
+
+        // × icon on the leaf.
+        await page.getByTestId('tree-item').first().getByTestId('tree-item-delete').click()
+        await answerConfirmDialog(page, 'confirm')
+        await expect(page.getByTestId('tree-item')).toHaveCount(1)
+
+        // Right-click → Delete.
+        await page.getByTestId('tree-item').first().click({ button: 'right' })
+        await page.getByTestId('tree-context-menu').getByTestId('tree-menu-delete').click()
+        await expect(page.getByTestId('tree-context-menu')).toHaveCount(0)
+        await answerConfirmDialog(page, 'confirm')
+        await expect(page.getByTestId('tree-item')).toHaveCount(0)
+        expect(await rawText(page)).not.toContain('SIGNAL(')
+    })
+    test('Right-click a folder: Add signal puts the new signal in that folder', async ({ workspacePage: page }) => {
+        await openEditor(page, 'Signals')
+        await createFolder(page, 'Yard')
+        await page.getByTestId('folder-row').filter({ hasText: 'Yard' }).click({ button: 'right' })
+        const menu = page.getByTestId('tree-context-menu')
+        await expect(menu).toContainText('Rename Folder')
+        await menu.getByTestId('tree-menu-add').click()
+        await expect(page.getByTestId('folder-row').filter({ hasText: 'Yard' })).toContainText('1')
+        await expect(page.getByTestId('signal-folder')).toContainText('Yard')
+    })
     test('Event handlers: a folder holds new handlers, and each gets a unique // @id: comment', async ({ workspacePage: page }) => {
         await openEditor(page, 'Event Handlers')
         await createFolder(page, 'Safety')
 
+        // "+" sits in the tree header beside New folder and opens a picker; the dialog remembers the last pick.
+        const dialog = page.getByTestId('add-event-handler-dialog')
+        await page.getByTestId('tree-add-item').click()
+        await dialog.waitFor({ state: 'visible', timeout: 5_000 })
         await page.getByTestId('add-handler-select').selectOption('ONRAILSYNCON')
-        await page.getByTestId('add-handler-button').click()
-        await page.getByTestId('add-handler-button').click()
+        await dialog.getByTestId('add-handler-confirm').click()
+        await expect(dialog).toHaveCount(0)
+        await page.getByTestId('tree-add-item').click()
+        await dialog.waitFor({ state: 'visible', timeout: 5_000 })
+        await expect(page.getByTestId('add-handler-select')).toHaveValue('ONRAILSYNCON')
+        await dialog.getByTestId('add-handler-confirm').click()
         await expect(page.getByTestId('folder-row').filter({ hasText: 'Safety' })).toContainText('2')
+        await expect(page.getByTestId('entry-folder')).toContainText('Safety')
 
         const raw = await rawText(page)
         expect(raw).toContain('// @tree: Safety')

@@ -436,8 +436,15 @@ test.describe('Roster Editor', () => {
         await openRosterEditor(page)
         await createRosterFolder(page, 'Steam')
 
-        await page.locator('#roster-treeview li').filter({ hasText: 'Percy' }).first().locator('.e-fullrow').click()
-        await page.getByTestId('roster-folder').selectOption('Steam')
+        const tree = page.locator('#roster-treeview')
+        const from = await stableBox(tree.locator('li').filter({ hasText: 'Percy' }).last().locator('.e-fullrow').first())
+        const to = await stableBox(tree.locator('li').filter({ hasText: 'Steam' }).first().locator('.e-fullrow').first())
+        await page.mouse.move(from!.x + 40, from!.y + from!.height / 2)
+        await page.mouse.down()
+        await page.mouse.move(to!.x + 40, to!.y + to!.height / 2, { steps: 12 })
+        await page.waitForTimeout(200)
+        await page.mouse.move(to!.x + 42, to!.y + to!.height / 2)
+        await page.mouse.up()
 
         await switchToRaw(page)
         const content = await getMonacoContent(page)
@@ -515,7 +522,7 @@ test.describe('Roster Editor', () => {
         expect(content).toContain('#define STEAM_F "LIGHT/HORN/*WHISTLE/BELL"')
     })
 
-    test('a loco under a #define can be moved to a sub folder with the Folder select', async ({ rosterGroupedPage: page }) => {
+    test('a loco\'s card shows its folder read-only (moving is done by dragging in the tree)',async ({ rosterGroupedPage: page }) => {
         await openRosterEditor(page)
         await switchToRaw(page)
         await setMonacoContent(page, [
@@ -529,9 +536,9 @@ test.describe('Roster Editor', () => {
         await switchToVisual(page)
         await page.getByTestId('tree-toggle-all').click() // trees start collapsed
         await page.locator('#roster-treeview li').filter({ hasText: 'Thomas' }).last().locator('.e-fullrow').first().click()
-        await page.getByTestId('roster-folder').selectOption('Diesel/Amtrak')
-        await switchToRaw(page)
-        expect(await getMonacoContent(page)).toContain('// @tree: Diesel/Amtrak\nROSTER(3, "Thomas", STEAM_F)')
+        const folder = page.getByTestId('roster-folder')
+        await expect(folder).toContainText('Diesel')
+        await expect(folder.locator('select, input')).toHaveCount(0)
     })
 
     test('a #define group can be dragged into a folder, moving all of its locos', async ({ rosterGroupedPage: page }) => {

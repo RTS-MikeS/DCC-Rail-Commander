@@ -834,13 +834,33 @@ test.describe('Turnout Editor — tree (folders and virtual parents)', () => {
         await switchToVisual(page)
 
         await selectTurnout(page, 'Main Line Junction')
-        // Strict aliases is on by default — alias first so the location change can commit the entry.
+        // Strict aliases is on by default — alias first so the move can commit the entry.
         const aliasInput = await getDetailTextInput(page, 'Alias')
         await aliasInput.fill('MAIN_JUNCTION')
         await aliasInput.blur()
-        await page.getByTestId('turnout-location').selectOption('folder:Yard')
+        // Top level: no folder label, and no editable location field at all.
+        await expect(page.getByTestId('entry-folder')).toHaveCount(0)
+        await expect(page.getByTestId('turnout-location')).toHaveCount(0)
+
+        // Moving is done by dragging in the tree.
+        const source = turnoutRow(page, 'Main Line Junction').locator('.e-fullrow').first()
+        const target = tree(page).locator('li[data-uid="folder:Yard"] > .e-fullrow').first()
+        const s = (await source.boundingBox())!
+        const t = (await target.boundingBox())!
+        await page.mouse.move(s.x + 40, s.y + s.height / 2)
+        await page.mouse.down()
+        await page.mouse.move(s.x + 40, s.y + s.height / 2 - 8, { steps: 4 })
+        await page.mouse.move(t.x + 40, t.y + t.height / 2, { steps: 10 })
+        await page.mouse.up()
 
         await expect(tree(page).locator('li[data-uid="folder:Yard"]').getByText('Main Line Junction')).toBeVisible({ timeout: 5_000 })
+        // The card now shows the folder as a read-only label. (Click the nested row itself —
+        // turnoutRow() would match the folder's <li>, which also contains the turnout's text.)
+        await selectTurnout(page, 'Yard Entry')
+        await expect(page.getByTestId('turnout-kind')).toBeVisible()
+        await expect(page.getByTestId('entry-folder')).toHaveCount(0)
+        await tree(page).locator('li[data-uid="folder:Yard"] li.e-list-item').filter({ hasText: 'Main Line Junction' }).locator('.e-fullrow').first().click()
+        await expect(page.getByTestId('entry-folder')).toContainText('Yard')
 
         await switchToRaw(page)
         const raw = await getMonacoContent(page)

@@ -242,8 +242,6 @@ export class TurnoutEditorCustomElement {
     errorMessage = ''
     /** Path of the folder node selected in the tree (mutually exclusive with editBuffer), or null. */
     selectedFolder: string | null = null
-    /** Value of the detail panel's Location select for the selected turnout: 'root' | `folder:<path>` | `parent:<id>`. */
-    locationValue = 'root'
 
     get turnouts(): Turnout[] {
         return this.state.turnouts
@@ -253,7 +251,6 @@ export class TurnoutEditorCustomElement {
         this.editBufferIndex = index
         this.editBuffer = { ...entry }
         this.selectedFolder = null
-        this.locationValue = this._locationKey(entry)
         this.aliasInput = this.state.getPrimaryAliasNameForId(entry.id, 'Turnout')
         this.errorMessage = ''
     }
@@ -261,7 +258,6 @@ export class TurnoutEditorCustomElement {
     clearBuffer(): void {
         this.editBuffer = null
         this.editBufferIndex = null
-        this.locationValue = 'root'
         this.aliasInput = ''
         this.errorMessage = ''
     }
@@ -968,12 +964,8 @@ export class TurnoutEditorCustomElement {
         if (this.editBuffer !== null) this.commitBuffer()
     }
 
-    /** After a move/rename/delete: re-read the selected turnout's placement and repaint the tree. */
+    /** After a move/rename/delete: repaint the tree (the location label reads placement from state). */
     private _afterTreeChange(): void {
-        if (this.editBufferIndex !== null) {
-            const fresh = this.state.turnouts[this.editBufferIndex]
-            if (fresh) this.locationValue = this._locationKey(fresh)
-        }
         this._treeSignature = ''
         this._syncTree()
     }
@@ -1054,42 +1046,20 @@ export class TurnoutEditorCustomElement {
         this._afterTreeChange()
     }
 
-    // ── Location select (detail panel) ────────────────────────────────────────
-    private _locationKey(t: Turnout): string {
-        if (t.parentId !== undefined) return `parent:${t.parentId}`
-        if (t.folder) return `folder:${t.folder}`
-        return 'root'
-    }
-
-    /** Everywhere the selected turnout could live: top level, any folder, any other VIRTUAL turnout that isn't below it. */
-    get locationOptions(): { value: string; label: string }[] {
-        const options = [{ value: 'root', label: 'Top level' }]
-        for (const path of allFolderPaths(this.state.turnouts, this.state.turnoutFolders)) {
-            options.push({ value: `folder:${path}`, label: `Folder: ${path.split('/').join(' / ')}` })
+    // ── Location label (detail panel) ─────────────────────────────────────────
+    /**
+     * Read-only placement shown beside Kind (null at the top level, which hides it): the folder, or the
+     * VIRTUAL turnout it is nested under. Read from state, which owns placement (see commitBuffer());
+     * moving is done by dragging in the tree.
+     */
+    get turnoutLocation(): { caption: string; text: string } | null {
+        const t = this.editBufferIndex !== null ? this.state.turnouts[this.editBufferIndex] : undefined
+        if (!t) return null
+        if (t.parentId !== undefined) {
+            const parent = this.state.turnouts.find(p => p.id === t.parentId)
+            return { caption: 'Under', text: parent ? this.getListLabel(parent) : `#${t.parentId}` }
         }
-        const selfIndex = this.editBufferIndex
-        this.state.turnouts.forEach((t, i) => {
-            if (t.type !== 'VIRTUAL' || i === selfIndex) return
-            if (selfIndex !== null && wouldCreateCycle(this.state.turnouts, selfIndex, t.id)) return
-            options.push({ value: `parent:${t.id}`, label: `Under: ${this.getListLabel(t)}` })
-        })
-        return options
-    }
-
-    onLocationChange(): void {
-        if (this.editBuffer === null || this.editBufferIndex === null) return
-        const key = this.locationValue
-        const loc: TurnoutLocation = key.startsWith('folder:') ? { folder: key.slice(7) } : key.startsWith('parent:') ? { parentId: Number(key.slice(7)) } : {}
-        this.commitBuffer()
-        if (this.errorMessage) {
-            this.locationValue = this._locationKey(this.state.turnouts[this.editBufferIndex])
-            return
-        }
-        if (!this.state.moveTurnoutTo(this.editBufferIndex, loc)) {
-            this.locationValue = this._locationKey(this.state.turnouts[this.editBufferIndex])
-            return
-        }
-        this._afterTreeChange()
+        return t.folder ? { caption: 'Folder', text: t.folder } : null
     }
 
     /** Event coverage of the VIRTUAL turnout being edited (null for any other kind) — drives the hint in the form. */

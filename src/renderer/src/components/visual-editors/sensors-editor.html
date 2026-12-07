@@ -22,16 +22,10 @@
             style="flex:1;min-height:0;overflow:hidden;">
             <folder-tree-panel items.bind="state.sensors" folders.bind="state.sensorFolders"
                 selected-folder.two-way="selectedFolder" selected-index.two-way="selectedIndex" label="Sensors" item-label.bind="itemLabel"
+                add-title="Add sensor" on-add-item.bind="addFromTree" on-remove-item.bind="removeFromTree"
                 on-add.bind="addFolder" on-rename.bind="renameFolder" on-remove.bind="removeFolder" on-move.bind="moveToFolder"></folder-tree-panel>
             <div class="flex-1 overflow-y-auto p-4">
-                <div class="flex items-center justify-between gap-3 mb-4">
-                    <p class="text-xs text-gray-500">Digital or analog sensors that EX-RAIL and JMRI can read the
-                        state of.</p>
-                    <button click.trigger="addSensor()"
-                        class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors">
-                        Add Sensor
-                    </button>
-                </div>
+                <p class="text-xs text-gray-500 mb-4">Digital or analog sensors that EX-RAIL and JMRI can read the state of.</p>
 
                 <div if.bind="state.sensors.length === 0"
                     class="flex flex-col items-center justify-center gap-3 text-gray-600 py-16">
@@ -39,7 +33,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                             d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                     </svg>
-                    <p class="text-sm">No sensors yet. Click "Add Sensor" to create one.</p>
+                    <p class="text-sm">No sensors yet. Click + above the tree to add one.</p>
                 </div>
 
                 <div if.bind="state.sensors.length > 0 && selectedIndices.length === 0" data-testid="sensor-select-hint" class="text-sm text-gray-500 py-8 text-center">
@@ -68,13 +62,9 @@
                             </label>
                             <alias-picker target-id.bind="state.sensors[idx].id" alias-type="Sensor" on-change.bind="makeAliasChangeHandler(idx)"></alias-picker>
                         </div>
-                        <div if.bind="folderPaths.length > 0" class="flex flex-col gap-1">
+                        <div if.bind="state.sensors[idx].folder" class="flex flex-col gap-1" data-testid="sensor-folder">
                             <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Folder</label>
-                            <select data-testid="sensor-folder" value.bind="state.sensors[idx].folder || ''" change.trigger="moveToFolder(idx, $event.target.value)"
-                                class="bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2 py-1.5 text-sm outline-none focus:border-blue-500">
-                                <option value="">(none)</option>
-                                <option repeat.for="f of folderPaths" value.bind="f">${f}</option>
-                            </select>
+                            <span class="py-1.5 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">${state.sensors[idx].folder}</span>
                         </div>
                         <button click.trigger="removeSensor(idx)" title="Remove sensor"
                             class="w-7 h-7 flex items-center justify-center rounded-md bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-gray-900 dark:hover:text-white text-base font-bold transition-colors shrink-0">×</button>

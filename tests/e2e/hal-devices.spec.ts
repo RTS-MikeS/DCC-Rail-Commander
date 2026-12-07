@@ -144,9 +144,10 @@ test.describe('Accessories — HAL Devices', () => {
         await expect(pixelSource.locator('option', { hasText: 'PCA9685' })).toHaveCount(0)
         await pixel.locator('[data-field="pin-channel"]').selectOption({ label: 'Ch 3' })
 
-        // Aspect colours are fixed, read-only swatches.
-        await expect(row.locator('[data-aspect="amberColour"]')).toHaveAttribute('title', 'Amber: Amber')
-        await expect(row.locator('button[data-aspect]')).toHaveCount(0)
+        // The Kind select keeps showing NeoPixel (it used to fall back to "Pins"), and the fixed
+        // aspect colours aren't shown at all.
+        await expect(row.locator('[data-field="kind"]')).toHaveValue('NEOPIXEL')
+        await expect(row.locator('[data-aspect]')).toHaveCount(0)
 
         // Initial defaults to Red; the custom-colour picker only appears for "Custom colour".
         const initial = row.locator('[data-field="initialState"]')
@@ -218,6 +219,16 @@ test.describe('Accessories — HAL Devices', () => {
             await expect(aliasRequired).toHaveCount(0)
             await expect(description).toHaveValue(`Signal number ${n}`)
         }
+
+        // Re-opening a NeoPixel signal from the tree renders its row afresh: the Kind select must
+        // still say NeoPixel (it used to fall back to its first option, "Pins").
+        const treeItem = (name: string) => page.locator('signals-editor [data-testid="tree-item"]', { hasText: name })
+        await treeItem('Signal number 1').click()
+        await expect(description).toHaveValue('Signal number 1')
+        await expect(row.locator('[data-field="kind"]')).toHaveValue('NEOPIXEL')
+        await treeItem('Signal number 2').click()
+        await expect(description).toHaveValue('Signal number 2')
+        await expect(row.locator('[data-field="kind"]')).toHaveValue('NEOPIXEL')
 
         // Once named, re-pointing works and the alias follows the pixel.
         await channel.selectOption({ label: 'Ch 9' })

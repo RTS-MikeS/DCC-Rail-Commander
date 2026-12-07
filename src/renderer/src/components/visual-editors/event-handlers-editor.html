@@ -24,27 +24,10 @@
 
                 <!-- Sidebar -->
                 <div class="flex flex-col h-full overflow-hidden border-r border-gray-200 dark:border-white/10 bg-gray-50/60 dark:bg-gray-900/40">
-                    <div class="flex flex-col gap-1.5 px-3 py-2.5 border-b border-gray-200 dark:border-white/10">
-                        <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Add event handler</span>
-                        <div class="flex items-center gap-1.5">
-                            <select value.bind="addSelection" aria-label="Event handler to add"
-                                data-testid="add-handler-select"
-                                class="flex-1 min-w-0 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2 py-1 text-xs outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors">
-                                <optgroup repeat.for="group of addableGroups" label.bind="group.category">
-                                    <option repeat.for="def of group.defs" value.bind="def.id">${def.label}</option>
-                                </optgroup>
-                            </select>
-                            <button click.trigger="addEventHandler()" disabled.bind="addableGroups.length === 0"
-                                data-testid="add-handler-button"
-                                class="shrink-0 w-6 h-6 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-lg flex items-center justify-center leading-none transition-colors"
-                                title="Add event handler">+</button>
-                        </div>
-                    </div>
-
                     <div class="flex-1 min-h-0 overflow-hidden">
                         <folder-tree-panel embedded.bind="true" items.bind="state.eventHandlers" folders.bind="state.eventHandlerFolders"
                             selected-folder.two-way="selectedFolder" selected-index.to-view="selectedTreeIndex" label="Event Handlers"
-                            item-label.bind="itemLabel" on-remove-item.bind="removeFromTree" on-select-item.bind="selectFromTree"
+                            item-label.bind="itemLabel" add-title="Add event handler" on-add-item.bind="openAddDialog" on-remove-item.bind="removeFromTree" on-select-item.bind="selectFromTree"
                             on-add.bind="addFolder" on-rename.bind="renameFolder" on-remove.bind="removeFolder" on-move.bind="moveToFolder"></folder-tree-panel>
                     </div>
                 </div>
@@ -58,6 +41,11 @@
                                 blur.trigger="updateHandler(selectedIndex, selectedHandler)"
                                 placeholder="Friendly name" aria-label="Event handler name"
                                 class="flex-1 min-w-0 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1 text-sm placeholder-gray-400 dark:placeholder-gray-600 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors" />
+                            <span if.bind="selectedHandler.folder" data-testid="entry-folder" title="Folder. Drag the entry in the tree to move it."
+                                class="flex items-baseline gap-1.5 shrink-0 max-w-[40%] min-w-0">
+                                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Folder</span>
+                                <span class="text-sm text-gray-500 dark:text-gray-400 truncate">${selectedHandler.folder}</span>
+                            </span>
                         </div>
                         <div class="flex items-start gap-2 px-3 py-2 border-b border-gray-200 dark:border-white/10 shrink-0">
                             <textarea rows="2" value.two-way="selectedHandler.comment"
@@ -96,7 +84,7 @@
 
                     <div if.bind="!selectedHandler" class="flex-1 flex items-center justify-center text-gray-600 text-sm">
                         <p if.bind="state.eventHandlers.length > 0">Select an event handler to edit its body.</p>
-                        <p if.bind="state.eventHandlers.length === 0">No event handlers. Pick one and click + to add it.</p>
+                        <p if.bind="state.eventHandlers.length === 0">No event handlers. Click + above the tree to add one.</p>
                     </div>
                 </div>
             </div><!-- end #event-handlers-splitter -->

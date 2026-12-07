@@ -202,11 +202,11 @@ test.describe('Sequences Editor', () => {
         await descInput.blur()
 
         // Cancelling the confirm dialog must keep the sequence.
-        await sequenceListItems(page).first().locator('button[title="Remove"]').click()
+        await sequenceListItems(page).first().locator('[data-testid="tree-item-delete"]').click()
         await answerConfirmDialog(page, 'cancel')
         await expect(sequenceListItems(page)).toHaveCount(1)
 
-        await sequenceListItems(page).first().locator('button[title="Remove"]').click()
+        await sequenceListItems(page).first().locator('[data-testid="tree-item-delete"]').click()
         await answerConfirmDialog(page, 'confirm')
 
         await expect(page.getByText('No sequences.').first()).toBeVisible()

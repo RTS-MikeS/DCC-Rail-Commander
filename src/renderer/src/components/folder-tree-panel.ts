@@ -7,6 +7,13 @@ import { ToastService } from '../services/toast.service'
 import { TreeExpansionService } from '../services/tree-expansion.service'
 import type { TextInputResult } from './dialogs/text-input-dialog'
 
+interface MenuAction {
+    id: string
+    label: string
+    danger?: boolean
+    run: () => void
+}
+
 interface TreeRow {
     kind: 'folder' | 'item'
     key: string
@@ -213,6 +220,60 @@ export class FolderTreePanelCustomElement {
     private get _container(): string {
         if (this.selectedIndex >= 0) return this.items[this.selectedIndex]?.folder ?? ''
         return this.selectedFolder
+    }
+
+    // ── Right-click menu ──────────────────────────────────────────────────────
+    menu: { x: number; y: number; actions: MenuAction[] } | null = null
+    private readonly _closeMenuOnOutside = (): void => this.closeMenu()
+    private readonly _closeMenuOnEscape = (e: KeyboardEvent): void => { if (e.key === 'Escape') this.closeMenu() }
+
+    /** Context menu for a row (`null` = the empty area below the rows): the same add/delete/folder actions as the header and × buttons. */
+    openMenu(event: MouseEvent, row: TreeRow | null): void {
+        event.preventDefault()
+        event.stopPropagation()
+        const actions: MenuAction[] = []
+        const addHere = (folder: string): void => {
+            if (!this.addTitle || !this.onAddItem) return
+            actions.push({ id: 'add', label: this.addTitle, run: () => { this.selectFolder(folder); this.onAddItem?.() } })
+        }
+        if (row?.kind === 'item') {
+            this.selectItem(row.index)
+            if (this.onRemoveItem) actions.push({ id: 'delete', label: 'Delete', danger: true, run: () => this.onRemoveItem?.(row.index, event) })
+        } else if (row?.kind === 'folder') {
+            this.selectFolder(row.path)
+            addHere(row.path)
+            actions.push({ id: 'new-folder', label: 'New Folder…', run: () => { this.selectFolder(row.path); void this.promptNewFolder() } })
+            actions.push({ id: 'rename-folder', label: 'Rename Folder…', run: () => { this.selectFolder(row.path); void this.promptRename() } })
+            actions.push({ id: 'delete-folder', label: 'Delete Folder', danger: true, run: () => { this.selectFolder(row.path); void this.confirmDelete() } })
+        } else {
+            addHere('')
+            actions.push({ id: 'new-folder', label: 'New Folder…', run: () => { this.selectFolder(''); void this.promptNewFolder() } })
+        }
+        if (actions.length === 0) return
+        // Keep the menu on screen near the right/bottom edges.
+        const x = Math.min(event.clientX, window.innerWidth - 180)
+        const y = Math.min(event.clientY, window.innerHeight - actions.length * 32 - 16)
+        this.menu = { x, y, actions }
+        window.addEventListener('pointerdown', this._closeMenuOnOutside)
+        window.addEventListener('keydown', this._closeMenuOnEscape)
+        window.addEventListener('blur', this._closeMenuOnOutside)
+    }
+
+    runMenuAction(action: MenuAction): void {
+        this.closeMenu()
+        action.run()
+    }
+
+    closeMenu(): void {
+        if (!this.menu) return
+        this.menu = null
+        window.removeEventListener('pointerdown', this._closeMenuOnOutside)
+        window.removeEventListener('keydown', this._closeMenuOnEscape)
+        window.removeEventListener('blur', this._closeMenuOnOutside)
+    }
+
+    detaching(): void {
+        this.closeMenu()
     }
 
     // ── Drag & drop (entries onto folders) ────────────────────────────────────

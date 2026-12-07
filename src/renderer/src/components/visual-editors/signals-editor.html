@@ -22,16 +22,10 @@
             style="flex:1;min-height:0;overflow:hidden;">
             <folder-tree-panel items.bind="state.signals" folders.bind="state.signalFolders"
                 selected-folder.two-way="selectedFolder" selected-index.two-way="selectedIndex" label="Signals" item-label.bind="itemLabel" item-warn.bind="itemWarn"
+                add-title="Add signal" on-add-item.bind="addFromTree" on-remove-item.bind="removeFromTree"
                 on-add.bind="addFolder" on-rename.bind="renameFolder" on-remove.bind="removeFolder" on-move.bind="moveToFolder"></folder-tree-panel>
             <div class="flex-1 overflow-y-auto p-4">
-                <div class="flex items-center justify-between gap-3 mb-4">
-                    <p class="text-xs text-gray-500">Signal heads made up of red/amber/green pins, driven by EX-RAIL.
-                    </p>
-                    <button click.trigger="addSignal()"
-                        class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors">
-                        Add Signal
-                    </button>
-                </div>
+                <p class="text-xs text-gray-500 mb-4">Signal heads made up of red/amber/green pins, driven by EX-RAIL.</p>
 
                 <div if.bind="state.signals.length === 0"
                     class="flex flex-col items-center justify-center gap-3 text-gray-600 py-16">
@@ -39,7 +33,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                             d="M9 17.25v1.5m6-1.5v1.5m-9-9V6a3 3 0 013-3h6a3 3 0 013 3v3.75m-15 0v6a3 3 0 003 3h9a3 3 0 003-3v-6m-15 0h15" />
                     </svg>
-                    <p class="text-sm">No signals yet. Click "Add Signal" to create one.</p>
+                    <p class="text-sm">No signals yet. Click + above the tree to add one.</p>
                 </div>
 
                 <div if.bind="state.signals.length > 0 && selectedIndices.length === 0" data-testid="signal-select-hint" class="text-sm text-gray-500 py-8 text-center">
@@ -48,112 +42,108 @@
 
                 <div if.bind="selectedIndices.length > 0" class="flex flex-col gap-2">
                     <div repeat.for="idx of selectedIndices" focusin.trigger="captureRowBeforeEdit(idx)" data-testid="signal-row"
-                        class="flex items-end gap-3 px-4 py-3 bg-gray-100/70 dark:bg-gray-800/50 border border-gray-200 dark:border-white/10 rounded-lg hover:border-gray-300 dark:hover:border-white/20 transition-colors">
-                        <div class="flex flex-col gap-1">
-                            <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Kind</label>
-                            <select value.to-view="state.signals[idx].type" change.trigger="changeSignalType(idx, $event.target.value)"
-                                class="bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors">
-                                <option repeat.for="k of signalKinds" value.bind="k.value">${k.label}</option>
-                            </select>
-                        </div>
-                        <template if.bind="state.signals[idx].type === 'PIN'">
+                        class="flex flex-col gap-3 px-4 py-3 bg-gray-100/70 dark:bg-gray-800/50 border border-gray-200 dark:border-white/10 rounded-lg hover:border-gray-300 dark:hover:border-white/20 transition-colors">
+                        <!-- Row 1: what the signal is and how it is wired. -->
+                        <div class="flex flex-wrap items-end gap-3" data-testid="signal-setup-row">
                             <div class="flex flex-col gap-1">
-                                <label class="text-[10px] font-semibold text-red-400 uppercase tracking-wide">Red</label>
-                                <vpin-picker value.two-way="state.signals[idx].red" on-commit.bind="makeSignalCommitHandler(idx)"></vpin-picker>
-                            </div>
-                            <div class="flex flex-col gap-1">
-                                <label class="text-[10px] font-semibold text-amber-400 uppercase tracking-wide">Amber</label>
-                                <vpin-picker value.two-way="state.signals[idx].amber" on-commit.bind="makeSignalCommitHandler(idx)"></vpin-picker>
-                            </div>
-                            <div class="flex flex-col gap-1">
-                                <label class="text-[10px] font-semibold text-green-400 uppercase tracking-wide">Green</label>
-                                <vpin-picker value.two-way="state.signals[idx].green" on-commit.bind="makeSignalCommitHandler(idx)"></vpin-picker>
-                            </div>
-                        </template>
-                        <template if.bind="state.signals[idx].type === 'NEOPIXEL'">
-                            <div class="flex flex-col gap-1" data-testid="neopixel-signal-pixel">
-                                <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Pixel</label>
-                                <vpin-picker value.two-way="state.signals[idx].id" on-commit.bind="makeSignalCommitHandler(idx)" role="light"></vpin-picker>
-                            </div>
-                            <!-- Aspect colours are fixed (read-only swatches); only the Initial "Custom" colour is editable. -->
-                            <div class="flex flex-col gap-1">
-                                <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Aspects</label>
-                                <div class="flex items-center gap-3 py-1.5 text-sm border border-transparent">
-                                    <span repeat.for="aspect of neoAspects" data-aspect.bind="aspect.key"
-                                        title.bind="aspect.label + ': ' + colourLabel(state.signals[idx][aspect.key])"
-                                        class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-                                        <span class="w-3.5 h-3.5 rounded-full border border-black/20 dark:border-white/20"
-                                            style.bind="'background-color:' + colourCss(state.signals[idx][aspect.key])"></span>
-                                        ${aspect.label}
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="flex flex-col gap-1">
-                                <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide"
-                                    title="What the signal shows at power-up, from an AUTOSTART block in myStartup.h">Initial</label>
-                                <div class="flex items-center gap-1.5">
-                                <select data-field="initialState" value.to-view="state.signals[idx].initialState || ''"
-                                    change.trigger="setInitialState(idx, $event.target.value)"
-                                    class="bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors">
-                                    <!-- Static, not repeat.for: a one-way select value is applied before repeated options exist. -->
-                                    <option value="">(none)</option>
-                                    <option value="RED">Red</option>
-                                    <option value="AMBER">Amber</option>
-                                    <option value="GREEN">Green</option>
-                                    <option value="CUSTOM">Custom colour</option>
+                                <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Kind</label>
+                                <select data-field="kind" value.to-view="state.signals[idx].type" change.trigger="changeSignalType(idx, $event.target.value)"
+                                    class="bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors">
+                                    <!-- Static, not repeat.for: a one-way select value is applied before repeated options exist,
+                                         so the select fell back to its first option (Pins) for every other kind. -->
+                                    <option value="PIN">Pins (red/amber/green)</option>
+                                    <option value="DCC">DCC accessory</option>
+                                    <option value="NEOPIXEL">NeoPixel (one pixel, 3 colours)</option>
                                 </select>
-                                <neopixel-colour-picker if.bind="state.signals[idx].initialState === 'CUSTOM'"
-                                    value.to-view="state.signals[idx].customColour"
-                                    on-change.bind="makeCustomColourHandler(idx)"></neopixel-colour-picker>
+                            </div>
+                            <template if.bind="state.signals[idx].type === 'PIN'">
+                                <div class="flex flex-col gap-1">
+                                    <label class="text-[10px] font-semibold text-red-400 uppercase tracking-wide">Red</label>
+                                    <vpin-picker value.two-way="state.signals[idx].red" on-commit.bind="makeSignalCommitHandler(idx)"></vpin-picker>
                                 </div>
+                                <div class="flex flex-col gap-1">
+                                    <label class="text-[10px] font-semibold text-amber-400 uppercase tracking-wide">Amber</label>
+                                    <vpin-picker value.two-way="state.signals[idx].amber" on-commit.bind="makeSignalCommitHandler(idx)"></vpin-picker>
+                                </div>
+                                <div class="flex flex-col gap-1">
+                                    <label class="text-[10px] font-semibold text-green-400 uppercase tracking-wide">Green</label>
+                                    <vpin-picker value.two-way="state.signals[idx].green" on-commit.bind="makeSignalCommitHandler(idx)"></vpin-picker>
+                                </div>
+                            </template>
+                            <template if.bind="state.signals[idx].type === 'NEOPIXEL'">
+                                <div class="flex flex-col gap-1" data-testid="neopixel-signal-pixel">
+                                    <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Pixel</label>
+                                    <vpin-picker value.two-way="state.signals[idx].id" on-commit.bind="makeSignalCommitHandler(idx)" role="light"></vpin-picker>
+                                </div>
+                            </template>
+                            <template if.bind="state.signals[idx].type === 'DCC'">
+                                <div class="flex flex-col gap-1">
+                                    <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">ID</label>
+                                    <input type="number" value.bind="state.signals[idx].id" blur.trigger="updateSignal(idx, state.signals[idx])"
+                                        class="w-20 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors" />
+                                </div>
+                                <div class="flex flex-col gap-1">
+                                    <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Address</label>
+                                    <input type="number" value.bind="state.signals[idx].addr" blur.trigger="updateSignal(idx, state.signals[idx])"
+                                        class="w-20 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors" />
+                                </div>
+                                <div class="flex flex-col gap-1">
+                                    <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Sub-Address</label>
+                                    <input type="number" value.bind="state.signals[idx].subAddr" blur.trigger="updateSignal(idx, state.signals[idx])"
+                                        class="w-20 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors" />
+                                </div>
+                            </template>
+                            <div class="flex-1"></div>
+                            <div if.bind="state.signals[idx].folder" class="flex flex-col gap-1" data-testid="signal-folder">
+                                <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Folder</label>
+                                <span class="py-1.5 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">${state.signals[idx].folder}</span>
                             </div>
-                        </template>
-                        <template if.bind="state.signals[idx].type === 'DCC'">
-                            <div class="flex flex-col gap-1">
-                                <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">ID</label>
-                                <input type="number" value.bind="state.signals[idx].id" blur.trigger="updateSignal(idx, state.signals[idx])"
-                                    class="w-20 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors" />
-                            </div>
-                            <div class="flex flex-col gap-1">
-                                <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Address</label>
-                                <input type="number" value.bind="state.signals[idx].addr" blur.trigger="updateSignal(idx, state.signals[idx])"
-                                    class="w-20 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors" />
-                            </div>
-                            <div class="flex flex-col gap-1">
-                                <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Sub-Address</label>
-                                <input type="number" value.bind="state.signals[idx].subAddr" blur.trigger="updateSignal(idx, state.signals[idx])"
-                                    class="w-20 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors" />
-                            </div>
-                        </template>
-                        <div class="flex flex-col gap-1 flex-1">
-                            <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Description</label>
-                            <input type="text" value.two-way="state.signals[idx].description" blur.trigger="updateSignal(idx, state.signals[idx])" placeholder="Description"
-                                class="w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1.5 text-sm placeholder-gray-400 dark:placeholder-gray-600 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors" />
+                            <button click.trigger="removeSignal(idx)" title="Remove signal"
+                                class="w-7 h-7 flex items-center justify-center rounded-md bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-gray-900 dark:hover:text-white text-base font-bold transition-colors shrink-0">×</button>
                         </div>
-                        <div class="flex flex-col gap-1 flex-1" data-testid="signal-alias">
-                            <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1"
-                                title="EX-RAIL commands (RED/AMBER/GREEN, IFRED…) name this signal by its alias">
-                                Alias
-                                <span if.bind="state.signalIdsNeedingAlias.has(state.signals[idx].type === 'PIN' ? state.signals[idx].red : state.signals[idx].id)"
-                                    data-testid="alias-warning-dot" title="No alias set (Strict aliases is enabled)"
-                                    class="flex items-center gap-1 normal-case tracking-normal font-normal text-amber-600 dark:text-amber-400">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>required
-                                </span>
-                            </label>
-                            <!-- Inline expression (not a signalId() call) so the binding re-evaluates when a pin/pixel changes. -->
-                            <alias-picker target-id.bind="state.signals[idx].type === 'PIN' ? state.signals[idx].red : state.signals[idx].id"
-                                alias-type="Signal" on-change.bind="makeAliasChangeHandler(idx)"></alias-picker>
+                        <!-- Row 2: how it starts up and how it is named. -->
+                        <div class="flex flex-wrap items-end gap-3" data-testid="signal-details-row">
+                            <template if.bind="state.signals[idx].type === 'NEOPIXEL'">
+                                <div class="flex flex-col gap-1">
+                                    <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide"
+                                        title="What the signal shows at power-up, from an AUTOSTART block in myStartup.h">Initial</label>
+                                    <div class="flex items-center gap-1.5">
+                                    <select data-field="initialState" value.to-view="state.signals[idx].initialState || ''"
+                                        change.trigger="setInitialState(idx, $event.target.value)"
+                                        class="bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors">
+                                        <!-- Static, not repeat.for: a one-way select value is applied before repeated options exist. -->
+                                        <option value="">(none)</option>
+                                        <option value="RED">Red</option>
+                                        <option value="AMBER">Amber</option>
+                                        <option value="GREEN">Green</option>
+                                        <option value="CUSTOM">Custom colour</option>
+                                    </select>
+                                    <neopixel-colour-picker if.bind="state.signals[idx].initialState === 'CUSTOM'"
+                                        value.to-view="state.signals[idx].customColour"
+                                        on-change.bind="makeCustomColourHandler(idx)"></neopixel-colour-picker>
+                                    </div>
+                                </div>
+                            </template>
+                            <div class="flex flex-col gap-1 flex-1">
+                                <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Description</label>
+                                <input type="text" value.two-way="state.signals[idx].description" blur.trigger="updateSignal(idx, state.signals[idx])" placeholder="Description"
+                                    class="w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1.5 text-sm placeholder-gray-400 dark:placeholder-gray-600 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors" />
+                            </div>
+                            <div class="flex flex-col gap-1 flex-1" data-testid="signal-alias">
+                                <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1"
+                                    title="EX-RAIL commands (RED/AMBER/GREEN, IFRED…) name this signal by its alias">
+                                    Alias
+                                    <span if.bind="state.signalIdsNeedingAlias.has(state.signals[idx].type === 'PIN' ? state.signals[idx].red : state.signals[idx].id)"
+                                        data-testid="alias-warning-dot" title="No alias set (Strict aliases is enabled)"
+                                        class="flex items-center gap-1 normal-case tracking-normal font-normal text-amber-600 dark:text-amber-400">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>required
+                                    </span>
+                                </label>
+                                <!-- Inline expression (not a signalId() call) so the binding re-evaluates when a pin/pixel changes. -->
+                                <alias-picker target-id.bind="state.signals[idx].type === 'PIN' ? state.signals[idx].red : state.signals[idx].id"
+                                    alias-type="Signal" on-change.bind="makeAliasChangeHandler(idx)"></alias-picker>
+                            </div>
                         </div>
-                        <div if.bind="folderPaths.length > 0" class="flex flex-col gap-1">
-                            <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Folder</label>
-                            <select data-testid="signal-folder" value.bind="state.signals[idx].folder || ''" change.trigger="moveToFolder(idx, $event.target.value)"
-                                class="bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2 py-1.5 text-sm outline-none focus:border-blue-500">
-                                <option value="">(none)</option>
-                                <option repeat.for="f of folderPaths" value.bind="f">${f}</option>
-                            </select>
-                        </div>
-                        <button click.trigger="removeSignal(idx)" title="Remove signal"
-                            class="w-7 h-7 flex items-center justify-center rounded-md bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-gray-900 dark:hover:text-white text-base font-bold transition-colors shrink-0">×</button>
                     </div>
                 </div>
             </div>

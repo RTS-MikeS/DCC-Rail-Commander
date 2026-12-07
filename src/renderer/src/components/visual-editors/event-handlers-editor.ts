@@ -10,6 +10,7 @@ import { neoPixelRanges } from '../../config/hal-devices'
 import type { BlockTypeDef, DefinedObjects } from './exrail-block-compiler'
 import { BLOCK_REGISTRY } from './exrail-block-registry'
 import { defaultFieldsFor } from './exrail-blockly-toolbox'
+import type { AddEventHandlerModel, AddEventHandlerResult } from '../dialogs/add-event-handler-dialog'
 import { EditorDefaultViewService } from '../../services/editor-default-view.service'
 
 type RowTab = 'blocks' | 'text'
@@ -283,6 +284,19 @@ export class EventHandlersEditorCustomElement {
      * of what was actually picked even though its own block face immediately reverts to whatever
      * real command it emits.
      */
+    /** Tree header "+": pick which handler to add, then add it (remembering the pick for next time). */
+    openAddDialog = async (): Promise<void> => {
+        const groups = this.addableGroups.map(g => ({ category: g.category, defs: g.defs.map(d => ({ id: d.id, label: d.label })) }))
+        const { dialog } = await this.dialogService.open({
+            component: () => import('../dialogs/add-event-handler-dialog').then(m => m.AddEventHandlerDialog).catch(() => null),
+            model: { groups, selected: this.addSelection } satisfies AddEventHandlerModel,
+        })
+        const result = await dialog.closed
+        if (result.status !== 'ok' || !result.value) return
+        this.addSelection = (result.value as AddEventHandlerResult).id
+        this.addEventHandler()
+    }
+
     addEventHandler(): void {
         const def = BLOCK_REGISTRY.find((b) => b.id === this.addSelection)
         if (!def) return

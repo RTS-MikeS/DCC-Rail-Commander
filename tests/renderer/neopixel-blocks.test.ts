@@ -14,9 +14,10 @@ import {
     parseBody,
     compileBody,
     hasNeoPixels,
-    vpinSuggestions,
+    canonicalRefValue,
     type DefinedObjects,
 } from '../../src/renderer/src/components/visual-editors/exrail-block-compiler'
+import type { SensorEntry, Turnout } from '../../src/renderer/src/utils/myAutomationParser'
 import { BLOCK_REGISTRY } from '../../src/renderer/src/components/visual-editors/exrail-block-registry'
 import { neoPixelRanges, parseHalDevicesFromAutomation } from '../../src/renderer/src/config/hal-devices'
 import { _runValidatorsForTest } from '../../src/renderer/src/config/dccex-validators'
@@ -77,11 +78,41 @@ describe('Set NeoPixel colour block', () => {
         expect(neopixelBlock.isAvailable({ ...EMPTY, pixels: [{ start: 1000, count: 1, label: 'x' }] })).toBe(true)
     })
 
-    it('lets the general Set/Reset/Blink pin take any number or alias, suggesting the NeoPixels', () => {
+    it('offers the general Set/Reset/Blink pin only the output pins the project defines', () => {
         for (const id of ['SET', 'RESET', 'BLINK']) {
-            expect(BLOCK_REGISTRY.find((b) => b.id === id)!.params[0].kind).toBe('vpin')
+            expect(BLOCK_REGISTRY.find((b) => b.id === id)!.params[0].kind).toBe('outputPinRef')
         }
-        expect(vpinSuggestions(DEFINED).map((o) => o.value)).toEqual([1000, 1001, 1003, 'PLATFORM_LAMP'])
+        expect(optionsForRefKind('outputPinRef', DEFINED, undefined)).toEqual([
+            { value: 5, label: 'Signal 5 red LED (5)' },
+            { value: 6, label: 'Signal 5 amber LED (6)' },
+            { value: 7, label: 'Signal 5 green LED (7)' },
+            { value: 1000, label: 'Yard pixel 1 (1000)' },
+            { value: 1001, label: 'Home (1001)' },
+            { value: 1003, label: 'Yard pixel 4 (1003)' },
+            { value: 'PLATFORM_LAMP', label: 'PLATFORM_LAMP (1002)' },
+        ])
+    })
+
+    it('lists a plain-pin alias but not sensors, turnouts or their aliases', () => {
+        const defined: DefinedObjects = {
+            ...EMPTY,
+            sensors: [{ id: 30, description: 'Platform' } as SensorEntry],
+            turnouts: [{ id: 40, description: 'Yard' } as Turnout],
+            aliases: [
+                { name: 'STATION_LED', value: '25' },
+                { name: 'PLATFORM_SENSOR', value: '30' },
+                { name: 'YARD_POINTS', value: '40' },
+                { name: 'TYPED_SENSOR', value: '26', aliasType: 'Sensor' },
+            ],
+        }
+        expect(optionsForRefKind('outputPinRef', defined, undefined)).toEqual([{ value: 'STATION_LED', label: 'STATION_LED (25)' }])
+        // A pin already in the file that isn't listed is kept, not dropped.
+        expect(optionsForRefKind('outputPinRef', defined, 30)[0]).toEqual({ value: 30, label: '30 (not found)' })
+        expect(canonicalRefValue('outputPinRef', defined, 25)).toBe('STATION_LED')
+        expect(canonicalRefValue('outputPinRef', defined, 40)).toBe(40)
+    })
+
+    it('parses and recompiles Set/Reset/Blink by number or alias', () => {
         const body = 'BLINK(PLATFORM_LAMP, 250, 750)\nSET(25)\nRESET(STATION_LED, 3)'
         const result = parseBody(body, 'ROUTE', BLOCK_REGISTRY)
         if (!result.ok) throw new Error(result.reason)
