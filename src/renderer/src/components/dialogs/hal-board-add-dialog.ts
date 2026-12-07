@@ -12,6 +12,8 @@ export interface HalBoardAddModel {
 export interface HalBoardAddResult {
     label: string
     address: number
+    /** Only for boards with `pinCountRange` (e.g. NeoPixel pixel count). */
+    pinCount?: number
     parentMuxInstanceId?: string
     muxChannel?: number
 }
@@ -34,6 +36,7 @@ export class HalBoardAddDialog implements IDialogCustomElementViewModel {
     label = ''
     address = 0
     addressText = ''
+    pinCountText = ''
     parentMuxInstanceId = ''
     muxChannel = 0
 
@@ -43,6 +46,23 @@ export class HalBoardAddDialog implements IDialogCustomElementViewModel {
         this.label = this.board.label
         this.address = this.board.defaultAddress
         this.addressText = formatHex(this.address)
+        this.pinCountText = String(this.board.pinCount)
+    }
+
+    /** Parsed pixel count for a variable-size board, or null when out of range / not a whole number. */
+    private get parsedPinCount(): number | null {
+        const range = this.board.pinCountRange
+        if (!range) return null
+        const n = Number(this.pinCountText)
+        return Number.isInteger(n) && n >= range[0] && n <= range[1] ? n : null
+    }
+
+    get pinCountInvalid(): boolean {
+        return !!this.board.pinCountRange && this.parsedPinCount === null
+    }
+
+    get canCreate(): boolean {
+        return !this.addressInvalid && !this.pinCountInvalid
     }
 
     get multiplexers(): HalDeviceInstance[] {
@@ -97,11 +117,12 @@ export class HalBoardAddDialog implements IDialogCustomElementViewModel {
     }
 
     ok(): void {
-        if (this.addressInvalid) return
+        if (!this.canCreate) return
         const mux = this.parentMuxInstanceId || undefined
         const result: HalBoardAddResult = {
             label: this.label.trim() || this.board.label,
             address: this.effectiveAddress,
+            ...(this.board.pinCountRange ? { pinCount: this.parsedPinCount! } : {}),
             parentMuxInstanceId: mux,
             muxChannel: mux ? Number(this.muxChannel) : undefined,
         }

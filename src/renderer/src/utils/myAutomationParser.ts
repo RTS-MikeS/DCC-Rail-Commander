@@ -150,7 +150,109 @@ export interface DccSignal {
     folder?: string;
 }
 
-export type SignalEntry = PinSignal | DccSignal;
+/**
+ * NEOPIXEL_SIGNAL(vpin, redColour, amberColour, greenColour) — a single NeoPixel (on a
+ * HAL(NeoPixel, ...) driver) that shows each aspect as a different colour. The pixel's VPin is the
+ * signal id. Colours are 24-bit 0xRRGGBB values; the source may also write them as NeoRGB(r,g,b)
+ * or decimal, but they're always re-emitted as hex. See
+ * https://dcc-ex.com/exrail/cookbooks/neopixels/signals.html.
+ */
+export interface NeoPixelSignal {
+    type: 'NEOPIXEL';
+    id: number;
+    redColour: number;
+    amberColour: number;
+    greenColour: number;
+    /**
+     * State forced at power-up, or unset for none. NEOPIXEL_SIGNAL itself has no field for it —
+     * like a turnout's defaultState, it only exists on disk as a line in myStartup.h's generated
+     * signal-defaults AUTOSTART block (see ConfigEditorState): RED/AMBER/GREEN(id) for an aspect,
+     * or NEOPIXEL(id, r, g, b) for 'CUSTOM' (with `customColour`).
+     */
+    initialState?: SignalInitialState;
+    /** 0xRRGGBB shown at power-up when `initialState` is 'CUSTOM'. The three aspect colours are fixed; this is the only editable one. */
+    customColour?: number;
+    description?: string;
+    /** Logical tree folder ("A/B"), stored as a `// @tree:` comment above the entry — see parseFolderMeta. */
+    folder?: string;
+}
+
+export type SignalEntry = PinSignal | DccSignal | NeoPixelSignal;
+
+export type SignalAspect = 'RED' | 'AMBER' | 'GREEN';
+export type SignalInitialState = SignalAspect | 'CUSTOM';
+
+export interface SignalInitial {
+    state: SignalInitialState;
+    /** Set only for 'CUSTOM'. */
+    colour?: number;
+}
+
+/**
+ * The AUTOSTART line that puts a NeoPixel signal into its initial state ('' when it has none).
+ * `ref` is how the line names the signal: its alias when it has one, else its id.
+ */
+export function signalInitialLine(s: NeoPixelSignal, ref: string | number = s.id): string {
+    if (!s.initialState) return '';
+    if (s.initialState !== 'CUSTOM') return `${s.initialState}(${ref})`;
+    const c = (s.customColour ?? 0) & 0xffffff;
+    return `NEOPIXEL(${ref}, ${(c >> 16) & 0xff}, ${(c >> 8) & 0xff}, ${c & 0xff})`;
+}
+
+/**
+ * Reads a signal-defaults block body back: `RED(id)` / `AMBER(id)` / `GREEN(id)` for an aspect,
+ * `NEOPIXEL(id, r, g, b)` for a custom colour. The signal may be named by id or by a Signal
+ * alias from `aliases`; an unknown name is skipped. Last line wins per id.
+ */
+export function parseSignalInitialStates(blockBody: string, aliases: AliasEntry[] = []): Map<number, SignalInitial> {
+    const states = new Map<number, SignalInitial>();
+    const re = /^\s*(?:(RED|AMBER|GREEN)\s*\(\s*(\w+)\s*\)|NEOPIXEL\s*\(\s*(\w+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\))/gm;
+    const resolveRef = (ref: string): number | undefined =>
+        /^\d+$/.test(ref) ? parseInt(ref, 10) : getAliasIdByName(aliases, ref, 'Signal');
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(blockBody)) !== null) {
+        const id = resolveRef(m[1] ? m[2] : m[3]);
+        if (id === undefined) continue;
+        if (m[1]) {
+            states.set(id, { state: m[1] as SignalAspect });
+        } else {
+            const [r, g, b] = [m[4], m[5], m[6]].map(v => Math.min(255, parseInt(v, 10)));
+            states.set(id, { state: 'CUSTOM', colour: (r << 16) | (g << 8) | b });
+        }
+    }
+    return states;
+}
+
+/** Default NEOPIXEL_SIGNAL colours, from DCC-EX's NeoPixel signals cookbook. */
+export const NEOPIXEL_SIGNAL_DEFAULT_COLOURS = { redColour: 0xff0000, amberColour: 0xff6400, greenColour: 0x00ff00 } as const;
+
+/** The id EXRAIL commands (RED/AMBER/GREEN/IFRED...) use to address a signal: DCC/NeoPixel signals'
+ *  own id, else a pin signal's red pin. Tests the id-bearing kinds (not `'PIN'`) so a loosely-typed
+ *  entry with no `type` still resolves as a pin signal, as the pre-NeoPixel ternaries did. */
+export function signalId(s: SignalEntry): number {
+    return s.type === 'DCC' || s.type === 'NEOPIXEL' ? s.id : s.red;
+}
+
+/** Formats a 24-bit colour as DCC-EX's "web type" 0xRRGGBB literal. */
+export function formatNeoColour(c: number): string {
+    return '0x' + (c & 0xffffff).toString(16).toUpperCase().padStart(6, '0');
+}
+
+/** Parses one NEOPIXEL_SIGNAL colour argument: 0xRRGGBB, decimal, or NeoRGB(r,g,b). Null if unrecognized (e.g. an unresolved #define). */
+export function parseNeoColour(arg: string): number | null {
+    const t = arg.trim();
+    const rgb = /^NeoRGB\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/.exec(t);
+    if (rgb) {
+        const [r, g, b] = [rgb[1], rgb[2], rgb[3]].map(v => Math.min(255, parseInt(v, 10)));
+        return (r << 16) | (g << 8) | b;
+    }
+    if (/^0x[0-9a-fA-F]{1,6}$/.test(t)) return parseInt(t, 16);
+    if (/^\d+$/.test(t)) {
+        const n = parseInt(t, 10);
+        return n <= 0xffffff ? n : null;
+    }
+    return null;
+}
 
 export interface RouteEntry {
     id: number;
@@ -235,7 +337,7 @@ export interface AliasEntry {
     folder?: string;
 }
 
-export type AliasTargetType = 'Roster' | 'Turnout' | 'Sensor' | 'Route' | 'Sequence' | 'Automation';
+export type AliasTargetType = 'Roster' | 'Turnout' | 'Sensor' | 'Signal' | 'Route' | 'Sequence' | 'Automation';
 
 export interface ObjectIdReference {
     type: AliasTargetType;
@@ -247,16 +349,18 @@ export interface ObjectIdCollections {
     roster: Roster[];
     turnouts: Turnout[];
     sensors?: SensorEntry[];
+    /** Addressed by signalId(): a pin signal's red pin, else its own id. */
+    signals?: SignalEntry[];
     routes?: RouteEntry[];
     sequences?: SequenceEntry[];
     automations?: AutomationEntry[];
 }
 
-const VALID_ALIAS_TYPES = new Set<AliasTargetType>(['Roster', 'Turnout', 'Sensor', 'Route', 'Sequence', 'Automation']);
+const VALID_ALIAS_TYPES = new Set<AliasTargetType>(['Roster', 'Turnout', 'Sensor', 'Signal', 'Route', 'Sequence', 'Automation']);
 
 export function parseAliasTypeComment(comment: string | undefined): AliasTargetType | undefined {
     if (!comment) return undefined;
-    const match = comment.match(/\btype:\s*(Roster|Turnout|Sensor|Route|Sequence|Automation)\b/i);
+    const match = comment.match(/\btype:\s*(Roster|Turnout|Sensor|Signal|Route|Sequence|Automation)\b/i);
     if (!match) return undefined;
 
     const normalized = match[1][0].toUpperCase() + match[1].slice(1).toLowerCase();
@@ -377,6 +481,9 @@ export function collectObjectIdReferences(id: number, data: ObjectIdCollections)
     for (const entry of data.sensors ?? []) {
         if (entry.id === id) references.push({ type: 'Sensor', id, label: entry.description || `Sensor ${id}` });
     }
+    for (const entry of data.signals ?? []) {
+        if (signalId(entry) === id) references.push({ type: 'Signal', id, label: entry.description || `Signal ${id}` });
+    }
     for (const entry of data.routes ?? []) {
         if (entry.id === id) references.push({ type: 'Route', id, label: entry.description || `Route ${id}` });
     }
@@ -413,6 +520,8 @@ export function listObjectIdsForType(type: AliasTargetType, data: ObjectIdCollec
             return data.turnouts.map(t => ({ id: t.id, label: idAndDescription(t.id, t.description) }));
         case 'Sensor':
             return (data.sensors ?? []).map(s => ({ id: s.id, label: idAndDescription(s.id, s.description) }));
+        case 'Signal':
+            return (data.signals ?? []).map(s => ({ id: signalId(s), label: idAndDescription(signalId(s), s.description ?? '') }));
         case 'Route':
             return (data.routes ?? []).map(r => ({ id: r.id, label: idAndDescription(r.id, r.description) }));
         case 'Sequence':
@@ -506,10 +615,12 @@ function withFolders<T extends { folder?: string }>(entries: T[], placements: Ma
 const signalLineKey = (line: string): string | null => {
     const dcc = /^\s*DCC_SIGNAL\s*\(\s*(\d+)/.exec(line);
     if (dcc) return `D${dcc[1]}`;
+    const neo = /^\s*NEOPIXEL_SIGNAL\s*\(\s*(\d+)/.exec(line);
+    if (neo) return `N${neo[1]}`;
     const pin = /^\s*SIGNAL\s*\(\s*(\d+)/.exec(line);
     return pin ? `P${pin[1]}` : null;
 };
-const signalKey = (s: SignalEntry): string => (s.type === 'DCC' ? `D${s.id}` : `P${s.red}`);
+const signalKey = (s: SignalEntry): string => (s.type === 'DCC' ? `D${s.id}` : s.type === 'NEOPIXEL' ? `N${s.id}` : `P${s.red}`);
 const idLineKey = (macro: string) => (line: string): string | null => new RegExp(`^\\s*${macro}\\s*\\(\\s*(\\d+)`).exec(line)?.[1] ?? null;
 const routeLineKey = idLineKey('ROUTE');
 const sequenceLineKey = idLineKey('SEQUENCE');
@@ -538,7 +649,24 @@ export function parseSignalsFromFile(fileContent: string): SignalEntry[] {
         out.push({ type: 'DCC', id: parseInt(m[1], 10), addr: parseInt(m[2], 10), subAddr: parseInt(m[3], 10), description: m[4] || '' });
     }
 
+    // ── NEOPIXEL_SIGNAL(vpin, red, amber, green) — one multicolour NeoPixel ─────
+    const colourArg = String.raw`(0x[0-9a-fA-F]+|\d+|NeoRGB\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\))`;
+    const neoSigRe = new RegExp(String.raw`NEOPIXEL_SIGNAL\s*\(\s*(\d+)\s*,\s*` + colourArg + String.raw`\s*,\s*` + colourArg + String.raw`\s*,\s*` + colourArg + String.raw`\s*\)(?:\s*\/\/\s*(.*))?`, 'g');
+    while ((m = neoSigRe.exec(uncommented)) !== null) {
+        const [red, amber, green] = [m[2], m[3], m[4]].map(parseNeoColour);
+        if (red === null || amber === null || green === null) continue;
+        out.push({ type: 'NEOPIXEL', id: parseInt(m[1], 10), redColour: red, amberColour: amber, greenColour: green, description: m[5] || '' });
+    }
+
     return withFolders(out, parseFolderMeta(fileContent, signalLineKey).placements, signalKey);
+}
+
+function serializeSignalLine(s: SignalEntry): string {
+    switch (s.type) {
+        case 'DCC': return `DCC_SIGNAL(${s.id}, ${s.addr}, ${s.subAddr})`;
+        case 'NEOPIXEL': return `NEOPIXEL_SIGNAL(${s.id}, ${formatNeoColour(s.redColour)}, ${formatNeoColour(s.amberColour)}, ${formatNeoColour(s.greenColour)})`;
+        default: return `SIGNAL(${s.red}, ${s.amber}, ${s.green})`;
+    }
 }
 
 export function serializeSignalsToFile(signals: SignalEntry[], folders: string[] = []): string {
@@ -546,7 +674,7 @@ export function serializeSignalsToFile(signals: SignalEntry[], folders: string[]
         ...serializeFolderDecls(signals, folders),
         ...signals.flatMap(s => [
             ...folderTagLines(s.folder),
-            s.type === 'DCC' ? `DCC_SIGNAL(${s.id}, ${s.addr}, ${s.subAddr})` : `SIGNAL(${s.red}, ${s.amber}, ${s.green})`,
+            serializeSignalLine(s),
         ]),
     ].join('\n');
 }

@@ -1,7 +1,7 @@
 import { queueTask, resolve } from 'aurelia'
 import { loadTreeWidth, saveTreeWidth } from '../../utils/tree-width'
 import { IDialogService } from '@aurelia/dialog'
-import { confirmAction } from '../../utils/confirm-action'
+import { confirmAction, withAliasNote } from '../../utils/confirm-action'
 import { Splitter } from '@syncfusion/ej2-layouts'
 import { ConfigEditorState } from '../../models/config-editor-state'
 import type { RouteEntry } from '../../utils/myAutomationParser'
@@ -274,8 +274,9 @@ export class RoutesEditorCustomElement {
         event?.stopPropagation()
         const entry = this.state.routes[idx]
         if (!entry) return
-        if (!(await confirmAction(this.dialogService, `Delete "${this.getDisplayName(entry)}"?`, 'Are you sure you want to remove this route?'))) return
+        if (!(await confirmAction(this.dialogService, `Delete "${this.getDisplayName(entry)}"?`, withAliasNote('Are you sure you want to remove this route?', this.state.aliasRemovalNote(entry.id, 'Route'))))) return
         const removedId = entry.id
+        this.state.removeAliasesOwnedBy(entry.id, 'Route')
         this.state.routes = this.state.routes.filter((_, i) => i !== idx)
         this.state.syncAll()
         if (this.selectedId === removedId) {

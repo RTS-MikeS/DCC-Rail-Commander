@@ -86,6 +86,100 @@ const SIGNALH_COMPLETION: CompletionSnippet = {
     },
 }
 
+// ── NeoPixel signals & colours ───────────────────────────────────────────────
+// DCC-EX's NeoPixel signals cookbook (https://dcc-ex.com/exrail/cookbooks/neopixels/signals.html)
+// gives three ways to write a single-pixel NEOPIXEL_SIGNAL's colours, plus a separate pattern for
+// a signal with one pixel per aspect. Only NEOPIXEL_SIGNAL / NEOPIXEL / NeoRGB are vocabulary
+// (see validateUnknownExrailCommand); the variants below have descriptive, non-command labels so
+// they show up in the completion list without ever being treated as command names themselves.
+const NEOPIXEL_SIGNAL_COMPLETION: CompletionSnippet = {
+    label: 'NEOPIXEL_SIGNAL',
+    detail: 'NEOPIXEL_SIGNAL(vpin, redColour, amberColour, greenColour)',
+    documentation: 'Define a signal on ONE NeoPixel that shows each aspect in its own colour. The pixel\'s VPin is the signal id.',
+    insertText: 'NEOPIXEL_SIGNAL(${1:vpin}, ${2:0xFF0000}, ${3:0xFF6400}, ${4:0x00FF00})',
+    hover: {
+        title: 'NEOPIXEL_SIGNAL Macro',
+        description: 'A signal on one NeoPixel (from a `HAL(NeoPixel, ...)` driver) that shows red, amber and green as three colours. ' +
+            'The pixel\'s VPin is the signal id, used by `RED()`/`AMBER()`/`GREEN()`/`IFRED()` etc. ' +
+            'Each colour can be written as web-style hex, `NeoRGB(r,g,b)`, or a `#define` name.',
+        example: [
+            '// web-style hex 0xRRGGBB',
+            'NEOPIXEL_SIGNAL(1002, 0xFF0000, 0xFF6400, 0x00FF00)',
+            '// NeoRGB(red, green, blue), each 0-255',
+            'NEOPIXEL_SIGNAL(1000, NeoRGB(255,0,0), NeoRGB(255,100,0), NeoRGB(0,255,0))',
+            '// named colours',
+            '#define REDLAMP NeoRGB(255,0,0)',
+            '#define AMBERLAMP NeoRGB(255,100,0)',
+            '#define GREENLAMP NeoRGB(0,255,0)',
+            'NEOPIXEL_SIGNAL(1001, REDLAMP, AMBERLAMP, GREENLAMP)',
+        ].join('\n'),
+        note: 'Use `#define`, not `ALIAS`, to name a colour — `NeoRGB` can\'t be used in an ALIAS. ' +
+            'The one pixel may be a multi-colour LED (searchlight signal) or three LEDs wired to one WS2812 chip. ' +
+            'For one pixel per aspect, use `SIGNALH` with colours set by `NEOPIXEL` at startup instead.',
+    },
+}
+
+const NEOPIXEL_SIGNAL_NEORGB_COMPLETION: CompletionSnippet = {
+    label: 'NEOPIXEL_SIGNAL (NeoRGB colours)',
+    detail: 'NEOPIXEL_SIGNAL(vpin, NeoRGB(r,g,b), NeoRGB(r,g,b), NeoRGB(r,g,b))',
+    documentation: 'NEOPIXEL_SIGNAL with each colour written as NeoRGB(red, green, blue), each 0-255.',
+    insertText: 'NEOPIXEL_SIGNAL(${1:vpin}, NeoRGB(${2:255},${3:0},${4:0}), NeoRGB(${5:255},${6:100},${7:0}), NeoRGB(${8:0},${9:255},${10:0}))',
+}
+
+const NEOPIXEL_SIGNAL_DEFINES_COMPLETION: CompletionSnippet = {
+    label: 'NEOPIXEL_SIGNAL (#define lamp colours)',
+    detail: '#define REDLAMP … + NEOPIXEL_SIGNAL(vpin, REDLAMP, AMBERLAMP, GREENLAMP)',
+    documentation: 'Name the three lamp colours once with #define, then use the names in any number of NEOPIXEL_SIGNALs.',
+    insertText: [
+        '#define ${1:REDLAMP} NeoRGB(255,0,0)',
+        '#define ${2:AMBERLAMP} NeoRGB(255,100,0)',
+        '#define ${3:GREENLAMP} NeoRGB(0,255,0)',
+        'NEOPIXEL_SIGNAL(${4:vpin}, ${1}, ${2}, ${3})',
+    ].join('\n'),
+}
+
+const NEOPIXEL_MULTI_PIXEL_SIGNAL_COMPLETION: CompletionSnippet = {
+    label: 'NeoPixel signal (one pixel per aspect)',
+    detail: 'AUTOSTART SIGNALH(r,a,g) + NEOPIXEL colours + RED() DONE',
+    documentation: 'A signal with a separate NeoPixel for each aspect: a normal SIGNALH, with each pixel\'s colour set at startup and the signal forced to red (otherwise all three light).',
+    insertText: [
+        'AUTOSTART',
+        '  SIGNALH(${1:redPixel}, ${2:amberPixel}, ${3:greenPixel})',
+        '  NEOPIXEL(${1}, 255, 0, 0)',
+        '  NEOPIXEL(${2}, 255, 100, 0)',
+        '  NEOPIXEL(${3}, 0, 255, 0)',
+        '  RED(${1})  // force signal state otherwise all 3 lights will be on',
+        'DONE',
+    ].join('\n'),
+}
+
+const NEORGB_COMPLETION: CompletionSnippet = {
+    label: 'NeoRGB',
+    detail: 'NeoRGB(red, green, blue)',
+    documentation: 'Packs a red/green/blue colour (each 0-255) into one value for NEOPIXEL_SIGNAL.',
+    insertText: 'NeoRGB(${1:255}, ${2:0}, ${3:0})',
+    hover: {
+        title: 'NeoRGB',
+        description: 'Builds one colour value from red, green and blue (each 0-255) — for `NEOPIXEL_SIGNAL` colour arguments or a `#define` colour name.',
+        example: 'NEOPIXEL_SIGNAL(1000, NeoRGB(255,0,0), NeoRGB(255,100,0), NeoRGB(0,255,0))',
+        note: 'Can\'t be used in an `ALIAS` — use `#define AMBERLAMP NeoRGB(255,100,0)` instead.',
+    },
+}
+
+const NEOPIXEL_COMPLETION: CompletionSnippet = {
+    label: 'NEOPIXEL',
+    detail: 'NEOPIXEL(vpin, red, green, blue[, count])',
+    documentation: 'Turn a NeoPixel on in a colour (red/green/blue each 0-255), optionally `count` pixels from vpin.',
+    insertText: 'NEOPIXEL(${1:vpin}, ${2:255}, ${3:0}, ${4:0})',
+    hover: {
+        title: 'NEOPIXEL',
+        description: 'Sets a NeoPixel (a VPin from a `HAL(NeoPixel, ...)` driver) to a colour and turns it on. ' +
+            '`red`, `green` and `blue` are 0-255; the optional `count` sets that many consecutive pixels from `vpin`.',
+        example: 'NEOPIXEL(1000, 255, 100, 0)      // one pixel amber\nNEOPIXEL(1010, 0, 0, 255, 8)    // 8 pixels blue',
+        note: 'Pixels obey `SET`/`RESET` to turn on/off without changing colour, so `BLINK` works on them too.',
+    },
+}
+
 const TURNOUT_FAMILY_COMPLETIONS: CompletionSnippet[] = [
     {
         label: 'SERVO_TURNOUT',
@@ -178,12 +272,9 @@ const EXRAIL_MISC_DECLARATION_COMPLETIONS: CompletionSnippet[] = [
         documentation: 'Define a multi-aspect DCC extended-accessory signal.',
         insertText: 'DCCX_SIGNAL(${1:id}, ${2:0}, ${3:1}, ${4:2})',
     },
-    {
-        label: 'NEOPIXEL_SIGNAL',
-        detail: 'NEOPIXEL_SIGNAL(id, redColour, amberColour, greenColour)',
-        documentation: 'Define a signal driven by a NeoPixel/WS2811 RGB LED.',
-        insertText: 'NEOPIXEL_SIGNAL(${1:id}, ${2:0xFF0000}, ${3:0xFFFF00}, ${4:0x00FF00})',
-    },
+    NEOPIXEL_SIGNAL_COMPLETION,
+    NEOPIXEL_SIGNAL_NEORGB_COMPLETION,
+    NEORGB_COMPLETION,
     {
         label: 'DCC_TURNTABLE',
         detail: 'DCC_TURNTABLE(id, home, "desc")',
@@ -742,6 +833,7 @@ const EXRAIL_BODY_COMPLETIONS: CompletionSnippet[] = [
     SIGNALH_COMPLETION,
     ...TURNOUT_FAMILY_COMPLETIONS,
     ...EXRAIL_MISC_DECLARATION_COMPLETIONS,
+    NEOPIXEL_COMPLETION,
 ]
 
 const EXRAIL_BLOCK_COMPLETIONS: CompletionSnippet[] = [
@@ -884,7 +976,18 @@ export const FILE_CONFIGS: Record<string, FileConfig> = {
     },
     'mySignals.h': {
         friendlyName: 'Signals',
-        completions: [SIGNAL_COMPLETION, SIGNALH_COMPLETION],
+        // Only what the Signals editor can read back: it rewrites this file from its own model,
+        // so a #define-named colour or an AUTOSTART block here would be dropped on the next edit
+        // (those forms are offered in myAutomation.h instead). NeoRGB colours are kept — they're
+        // read back and re-emitted as 0xRRGGBB.
+        completions: [
+            SIGNAL_COMPLETION,
+            SIGNALH_COMPLETION,
+            EXRAIL_MISC_DECLARATION_COMPLETIONS.find(c => c.label === 'DCC_SIGNAL')!,
+            NEOPIXEL_SIGNAL_COMPLETION,
+            NEOPIXEL_SIGNAL_NEORGB_COMPLETION,
+            NEORGB_COMPLETION,
+        ],
     },
 
     'myRoutes.h': {
@@ -939,7 +1042,15 @@ export const FILE_CONFIGS: Record<string, FileConfig> = {
         // blocks. This file just links the other config files together; see
         // the Device Settings > Advanced row.
         friendlyName: 'Advanced',
-        completions: [...EXRAIL_BLOCK_COMPLETIONS, ...EXRAIL_BODY_COMPLETIONS, ...GENERATED_EXRAIL_COMPLETIONS],
+        completions: [
+            ...EXRAIL_BLOCK_COMPLETIONS,
+            ...EXRAIL_BODY_COMPLETIONS,
+            ...GENERATED_EXRAIL_COMPLETIONS,
+            // Top-level-only NeoPixel patterns (a #define block / an AUTOSTART block) — not offered
+            // inside ROUTE/SEQUENCE files, where they'd land mid-body.
+            NEOPIXEL_SIGNAL_DEFINES_COMPLETION,
+            NEOPIXEL_MULTI_PIXEL_SIGNAL_COMPLETION,
+        ],
     },
 
     'myStartup.h': {

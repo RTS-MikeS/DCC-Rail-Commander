@@ -15,7 +15,7 @@
  * this file on load so the block round-trips byte-for-byte.
  */
 import type { Turnout, SensorEntry, SignalEntry } from '../utils/myAutomationParser'
-import { getHalBoard, HAL_BOARD_CATALOG, type HalBoardDefinition, type HalChipType } from './hal-boards'
+import { getHalBoard, HAL_BOARD_CATALOG, type HalBoardDefinition } from './hal-boards'
 
 export interface HalDeviceInstance {
     instanceId: string
@@ -35,6 +35,18 @@ export interface HalDeviceInstance {
      *  I/O Expander" x5. Never set for a first/second-pass parse — those come from this app's own
      *  `// HAL(-MUX)(...)` comment, which always carries a real, previously-chosen label. */
     isDefaultLabel?: boolean
+    /** Per-instance VPin count, only for boards with `pinCountRange` (e.g. NeoPixel pixel count).
+     *  Ignored for fixed-size boards — always read through `devicePinCount()`. */
+    pinCount?: number
+    /** Pixel mode (e.g. NEO_GRB) for boards with `defaultPixelMode`; unset means the board default. */
+    pixelMode?: string
+}
+
+/** VPins this instance consumes: its own `pinCount` for variable-size boards, else the board's fixed count. */
+export function devicePinCount(device: HalDeviceInstance): number {
+    const board = getHalBoard(device.boardId)
+    if (!board) return 0
+    return board.pinCountRange ? (device.pinCount ?? board.pinCount) : board.pinCount
 }
 
 /**
@@ -85,7 +97,8 @@ export function generateHalDeviceLine(device: HalDeviceInstance, devices: HalDev
     }
 
     const comment = `// HAL(board=${device.boardId}, label="${escapeLabel(device.label)}")`
-    const line = `HAL(${board.chip}, ${device.vpinStart}, ${board.pinCount}, ${addressArg})`
+    const modeArg = board.defaultPixelMode ? `${device.pixelMode ?? board.defaultPixelMode}, ` : ''
+    const line = `HAL(${board.chip}, ${device.vpinStart}, ${devicePinCount(device)}, ${modeArg}${addressArg})`
     return `${comment}\n${line}`
 }
 
@@ -102,14 +115,68 @@ export function generateHalDevicesBlock(devices: HalDeviceInstance[]): string {
 // this parser resolved from one it left untouched (ambiguous/unrecognized chip+pinCount).
 export const HAL_MUX_COMMENT_RE = /^\/\/\s*HAL-MUX\(board=([\w-]+),\s*address=(0x[0-9a-fA-F]+),\s*label="((?:[^"\\]|\\.)*)"\)\s*$/
 export const HAL_DEVICE_COMMENT_RE = /^\/\/\s*HAL\(board=([\w-]+),\s*label="((?:[^"\\]|\\.)*)"\)\s*$/
-export const HAL_LINE_RE = /^HAL\(\s*(\w+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(?:(0x[0-9a-fA-F]+)|\{\s*I2CMux_(\d+)\s*,\s*SubBus_(\d+)\s*,\s*(0x[0-9a-fA-F]+)\s*\})\s*\)\s*$/
+// Groups: 1 chip, 2 vpin, 3 pinCount, 4 pixel mode (optional, NeoPixel only — must start with a
+// letter so it can't swallow a hex address), then the optional address: 5 plain address, or
+// 6 mux index / 7 sub-bus / 8 address. The optional tail covers DCC-EX's documented short form
+// `HAL(NeoPixel, 1000, 20)`; whether a given chip may omit them is decided by `halLineFitsBoard`.
+export const HAL_LINE_RE = /^HAL\(\s*(\w+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([A-Za-z_]\w*)\s*)?(?:,\s*(?:(0x[0-9a-fA-F]+)|\{\s*I2CMux_(\d+)\s*,\s*SubBus_(\d+)\s*,\s*(0x[0-9a-fA-F]+)\s*\}))?\s*\)\s*$/
 
-/** True when a bare, untagged `HAL(chip, vpin, pinCount, addr)` line's (chip, pinCount) pair
- *  resolves to exactly one catalog board — the same test `parseHalDevicesFromAutomation`'s own
- *  bare-line pass uses. An ambiguous or unrecognized chip is left for the caller to treat as
- *  unrecognized/leftover content rather than guessed at. */
-export function hasUniqueHalCandidate(chip: string, pinCount: number): boolean {
-    return HAL_BOARD_CATALOG.filter(b => b.chip === chip && b.pinCount === pinCount && !b.isMultiplexer).length === 1
+interface ParsedHalLine {
+    chip: string
+    vpinStart: number
+    pinCount: number
+    mode?: string
+    /** Undefined when the line omitted it (NeoPixel short form). */
+    address?: number
+    muxIndex?: number
+    muxChannel?: number
+}
+
+function parseHalLine(line: string): ParsedHalLine | null {
+    const hm = HAL_LINE_RE.exec(line)
+    if (!hm) return null
+    const parsed: ParsedHalLine = {
+        chip: hm[1],
+        vpinStart: parseInt(hm[2], 10),
+        pinCount: parseInt(hm[3], 10),
+        mode: hm[4] || undefined,
+    }
+    if (hm[5]) {
+        parsed.address = parseInt(hm[5], 16)
+    } else if (hm[8]) {
+        parsed.muxIndex = parseInt(hm[6], 10)
+        parsed.muxChannel = parseInt(hm[7], 10)
+        parsed.address = parseInt(hm[8], 16)
+    }
+    return parsed
+}
+
+/** Whether a parsed HAL(...) line is a valid declaration of `board`: chip, pin count (exact, or
+ *  within `pinCountRange`), and argument shape — fixed boards need an address and take no mode;
+ *  NeoPixel-style boards may omit both trailing args, but not the mode alone (DCC-EX's argument
+ *  order would then read the address as the mode). */
+function halLineFitsBoard(p: ParsedHalLine, board: HalBoardDefinition): boolean {
+    if (board.isMultiplexer || board.chip !== p.chip) return false
+    if (board.pinCountRange) {
+        if (p.pinCount < board.pinCountRange[0] || p.pinCount > board.pinCountRange[1]) return false
+    } else if (p.pinCount !== board.pinCount) {
+        return false
+    }
+    if (board.defaultPixelMode) return p.address === undefined || p.mode !== undefined
+    return p.mode === undefined && p.address !== undefined
+}
+
+function uniqueBoardForLine(p: ParsedHalLine): HalBoardDefinition | null {
+    const candidates = HAL_BOARD_CATALOG.filter(b => halLineFitsBoard(p, b))
+    return candidates.length === 1 ? candidates[0] : null
+}
+
+/** True when a bare, untagged `HAL(...)` line resolves to exactly one catalog board — the same
+ *  test `parseHalDevicesFromAutomation`'s own bare-line pass uses. An ambiguous or unrecognized
+ *  chip is left for the caller to treat as unrecognized/leftover content rather than guessed at. */
+export function hasUniqueHalCandidate(line: string): boolean {
+    const p = parseHalLine(line)
+    return p != null && uniqueBoardForLine(p) != null
 }
 
 /** Parses the managed HAL Devices block body back into instances. */
@@ -136,21 +203,15 @@ export function parseHalDevicesFromAutomation(content: string): HalDeviceInstanc
         const m = HAL_DEVICE_COMMENT_RE.exec(lines[i])
         if (!m) continue
         const halLine = lines[i + 1]
-        const hm = halLine ? HAL_LINE_RE.exec(halLine) : null
-        if (!hm) continue
+        const p = halLine ? parseHalLine(halLine) : null
+        if (!p) continue
+        const taggedBoard = getHalBoard(m[1])
+        const address = p.address ?? taggedBoard?.defaultAddress
+        if (address === undefined) continue
 
-        const vpinStart = parseInt(hm[2], 10)
-        let address: number
         let parentMuxInstanceId: string | undefined
-        let muxChannel: number | undefined
-
-        if (hm[4]) {
-            address = parseInt(hm[4], 16)
-        } else {
-            const muxIndex = parseInt(hm[5], 10)
-            muxChannel = parseInt(hm[6], 10)
-            address = parseInt(hm[7], 16)
-            const muxAddress = 0x70 + muxIndex
+        if (p.muxIndex !== undefined) {
+            const muxAddress = 0x70 + p.muxIndex
             const parent = devices.find(d => d.address === muxAddress && getHalBoard(d.boardId)?.isMultiplexer)
             parentMuxInstanceId = parent?.instanceId
         }
@@ -160,9 +221,10 @@ export function parseHalDevicesFromAutomation(content: string): HalDeviceInstanc
             boardId: m[1],
             label: unescapeLabel(m[2]),
             address,
-            vpinStart,
+            vpinStart: p.vpinStart,
             parentMuxInstanceId,
-            muxChannel,
+            muxChannel: p.muxChannel,
+            ...variableFields(taggedBoard, p),
         })
     }
 
@@ -173,29 +235,22 @@ export function parseHalDevicesFromAutomation(content: string): HalDeviceInstanc
     // unrecognized chip or an ambiguous match is left unparsed here rather than guessed at; it
     // stays as plain text the caller is free to treat as unrecognized/leftover content.
     for (let i = 0; i < lines.length; i++) {
-        const hm = HAL_LINE_RE.exec(lines[i])
-        if (!hm) continue
+        const p = parseHalLine(lines[i])
+        if (!p) continue
         const prevLine = lines[i - 1]
         if (prevLine && HAL_DEVICE_COMMENT_RE.test(prevLine)) continue // already handled above
 
-        const chip = hm[1] as HalChipType
-        const pinCount = parseInt(hm[3], 10)
-        const candidates = HAL_BOARD_CATALOG.filter(b => b.chip === chip && b.pinCount === pinCount && !b.isMultiplexer)
-        if (candidates.length !== 1) continue
-        const board = candidates[0]
+        const board = uniqueBoardForLine(p)
+        if (!board) continue
 
-        const vpinStart = parseInt(hm[2], 10)
-        let address: number
+        const vpinStart = p.vpinStart
+        // halLineFitsBoard only lets the address be omitted for boards that have a documented default.
+        const address = p.address ?? board.defaultAddress
+        const muxChannel = p.muxChannel
         let parentMuxInstanceId: string | undefined
-        let muxChannel: number | undefined
 
-        if (hm[4]) {
-            address = parseInt(hm[4], 16)
-        } else {
-            const muxIndex = parseInt(hm[5], 10)
-            muxChannel = parseInt(hm[6], 10)
-            address = parseInt(hm[7], 16)
-            const muxAddress = 0x70 + muxIndex
+        if (p.muxIndex !== undefined) {
+            const muxAddress = 0x70 + p.muxIndex
             // No comment tag means no record of the multiplexer's own identity either (DCC-EX
             // needs no HAL(...) line at all for a mux — it's auto-detected — so there's nothing
             // in the file for an untagged project to have recorded it under). Losing this link
@@ -234,10 +289,19 @@ export function parseHalDevicesFromAutomation(content: string): HalDeviceInstanc
             parentMuxInstanceId,
             muxChannel,
             isDefaultLabel: true,
+            ...variableFields(board, p),
         })
     }
 
     return devices
+}
+
+/** Per-instance fields a parsed line carries only for variable-size / pixel-mode boards. */
+function variableFields(board: HalBoardDefinition | undefined, p: ParsedHalLine): Pick<HalDeviceInstance, 'pinCount' | 'pixelMode'> {
+    const fields: Pick<HalDeviceInstance, 'pinCount' | 'pixelMode'> = {}
+    if (board?.pinCountRange) fields.pinCount = p.pinCount
+    if (board?.defaultPixelMode && p.mode) fields.pixelMode = p.mode
+    return fields
 }
 
 // ── VPin registry ───────────────────────────────────────────────────────────
@@ -279,6 +343,11 @@ export function computeVpinAllocations(
     for (const sig of signals) {
         // DCC_SIGNAL is a DCC accessory address, not a VPin-driven device — nothing to allocate.
         if (sig.type === 'DCC') continue
+        // NEOPIXEL_SIGNAL drives one pixel — its id is that pixel's VPin; the rest are colours.
+        if (sig.type === 'NEOPIXEL') {
+            allocations.push({ start: sig.id, count: 1, source: `Signal (NeoPixel): ${sig.description ?? ''}`, kind: 'consumer' })
+            continue
+        }
         const aspects: Array<[string, number]> = [['red', sig.red], ['amber', sig.amber], ['green', sig.green]]
         for (const [role, pin] of aspects) {
             if (pin > 0) {
@@ -289,8 +358,9 @@ export function computeVpinAllocations(
 
     for (const d of halDevices) {
         const board: HalBoardDefinition | undefined = getHalBoard(d.boardId)
-        if (!board || board.pinCount === 0 || d.vpinStart == null) continue
-        allocations.push({ start: d.vpinStart, count: board.pinCount, source: `${board.label}: ${d.label}`, kind: 'device' })
+        const count = devicePinCount(d)
+        if (!board || count === 0 || d.vpinStart == null) continue
+        allocations.push({ start: d.vpinStart, count, source: `${board.label}: ${d.label}`, kind: 'device' })
     }
 
     return allocations

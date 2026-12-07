@@ -23,3 +23,8 @@ export async function confirmAction(
         return window.confirm(`${title}\n\n${message}`)
     }
 }
+
+/** A delete confirmation's message plus, when there is one, ConfigEditorState.aliasRemovalNote()'s text. */
+export function withAliasNote(message: string, aliasNote: string): string {
+    return aliasNote ? `${message} ${aliasNote}` : message
+}

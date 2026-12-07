@@ -1,3 +1,4 @@
+import { withAliasNote } from '../../utils/confirm-action'
 import { IObserverLocator, queueTask, resolve } from 'aurelia'
 import { loadTreeWidth, saveTreeWidth } from '../../utils/tree-width'
 import { IDialogService } from '@aurelia/dialog'
@@ -1113,7 +1114,7 @@ export class RosterEditorCustomElement {
         event?.stopPropagation()
         const entry = this.state.roster[index]
         const name = entry?.name || `Roster ${index}`
-        const confirmed = await this._confirm(`Delete "${name}"?`, `Are you sure you want to remove this roster entry?`)
+        const confirmed = await this._confirm(`Delete "${name}"?`, withAliasNote('Are you sure you want to remove this roster entry?', entry ? this.state.aliasRemovalNote(entry.dccAddress, 'Roster') : ''))
         if (!confirmed) return
         if (this.editBufferIndex === index) {
             this.clearBuffer()

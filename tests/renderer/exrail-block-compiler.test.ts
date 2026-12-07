@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { definedTracksFor, parseBody, compileBody, exrailBodiesEquivalent, type ParsedGraph } from '../../src/renderer/src/components/visual-editors/exrail-block-compiler'
+import { definedTracksFor, optionsForRefKind, canonicalRefValue, rgbArgsToColour, colourToRgbArgs, parseBody, compileBody, exrailBodiesEquivalent, type ParsedGraph } from '../../src/renderer/src/components/visual-editors/exrail-block-compiler'
 import { BLOCK_REGISTRY } from '../../src/renderer/src/components/visual-editors/exrail-block-registry'
 
 describe('definedTracksFor', () => {
@@ -312,5 +312,69 @@ describe('exrailBodiesEquivalent', () => {
 
     it('flags a dropped standalone comment with nothing left to attach to', () => {
         expect(exrailBodiesEquivalent('THROW(200)\n// trailing note', 'THROW(200)')).toBe(false)
+    })
+})
+
+describe('NEOPIXEL colour param', () => {
+    it('parses the three r, g, b args into one colour value', () => {
+        const graph = parseOk('NEOPIXEL(1000, 255, 100, 0)')
+        expect(graph.nodes.find((n) => n.info.blockTypeId === 'NEOPIXEL')!.info.paramValues).toEqual({ vpin: 1000, colour: '#ff6400', count: 1 })
+    })
+
+    it('round-trips with and without a count', () => {
+        for (const body of ['NEOPIXEL(1000, 255, 100, 0)', 'NEOPIXEL(1010, 0, 0, 255, 8)']) {
+            expect(compileBody(parseOk(body), BLOCK_REGISTRY)).toBe(body)
+        }
+    })
+
+    it('refuses a colour it cannot show as a swatch', () => {
+        expect(parseBody('NEOPIXEL(1000, RED_LEVEL, 0, 0)', 'ROUTE', BLOCK_REGISTRY).ok).toBe(false)
+        expect(parseBody('NEOPIXEL(1000, 300, 0, 0)', 'ROUTE', BLOCK_REGISTRY).ok).toBe(false)
+    })
+
+    it('converts between args and #rrggbb', () => {
+        expect(rgbArgsToColour(['255', '100', '0'])).toBe('#ff6400')
+        expect(colourToRgbArgs('#ff6400')).toBe('255, 100, 0')
+    })
+
+    it('offers only NeoPixel signals as pixels', () => {
+        const opts = optionsForRefKind('pixelRef', {
+            roster: [], turnouts: [], aliases: [],
+            signals: [
+                { red: 1, amber: 2, green: 3 },
+                { type: 'NEOPIXEL', id: 1000, redColour: 0xff0000, amberColour: 0xff6400, greenColour: 0x00ff00, description: 'Home' },
+            ],
+        }, undefined)
+        expect(opts).toEqual([{ value: 1000, label: 'Home (1000)' }])
+    })
+})
+
+describe('signal aliases in blocks', () => {
+    const defined = {
+        roster: [], turnouts: [],
+        signals: [
+            { type: 'PIN' as const, red: 22, amber: 23, green: 24 },
+            { type: 'NEOPIXEL' as const, id: 1000, redColour: 0xff0000, amberColour: 0xff6400, greenColour: 0x00ff00 },
+        ],
+        aliases: [
+            { name: 'HOME_SIG', value: '22', aliasType: 'Signal' as const },
+            { name: 'NEO_SIG', value: '1000', aliasType: 'Signal' as const },
+        ],
+    }
+
+    it('lists an aliased signal only by its alias', () => {
+        expect(optionsForRefKind('signalRef', defined, undefined)).toEqual([
+            { value: 'HOME_SIG', label: 'HOME_SIG (22)' },
+            { value: 'NEO_SIG', label: 'NEO_SIG (1000)' },
+        ])
+    })
+
+    it('offers only NeoPixel signal aliases as pixels', () => {
+        expect(optionsForRefKind('pixelRef', defined, undefined)).toEqual([{ value: 'NEO_SIG', label: 'NEO_SIG (1000)' }])
+    })
+
+    it('rewrites a raw signal id to its alias', () => {
+        expect(canonicalRefValue('signalRef', defined, 22)).toBe('HOME_SIG')
+        expect(canonicalRefValue('pixelRef', defined, 1000)).toBe('NEO_SIG')
     })
 })

@@ -14,17 +14,29 @@
  * family. RT_PCA9685_SH has no published jumper table, so its address is a
  * bounded free-entry field rather than a fixed list — see hal-devices-form.
  */
-export type HalChipType = 'PCA9555' | 'MCP23017' | 'PCA9685' | 'MULTIPLEXER'
+export type HalChipType = 'PCA9555' | 'MCP23017' | 'PCA9685' | 'NeoPixel' | 'MULTIPLEXER'
 
 export interface HalBoardDefinition {
     id: string
     label: string
     vendor: string
     chip: HalChipType
-    /** VPins consumed starting at the device's configured vpin. 0 for a pure multiplexer. */
+    /**
+     * VPins consumed starting at the device's configured vpin. 0 for a pure multiplexer. For a board
+     * with `pinCountRange` this is only the default for a newly added instance — each instance
+     * carries its own count (`HalDeviceInstance.pinCount`); read it via `devicePinCount()`.
+     */
     pinCount: number
-    /** Drives the "quick add" convenience action in hal-devices-form. */
-    pinRole: 'sensor' | 'servo' | 'none'
+    /** Set for boards whose VPin count is chosen per instance (e.g. NeoPixel strip length) — inclusive [min, max]. */
+    pinCountRange?: [number, number]
+    /**
+     * Set for boards whose HAL() call takes a pixel-mode argument before the address
+     * (`HAL(NeoPixel, vpin, count, NEO_GRB, 0x60)`). The value here is the default mode; DCC-EX
+     * also lets both trailing args be omitted, defaulting to this mode and `defaultAddress`.
+     */
+    defaultPixelMode?: string
+    /** Drives the "quick add" convenience action in hal-devices-form. 'light' = NeoPixel-style outputs. */
+    pinRole: 'sensor' | 'servo' | 'light' | 'none'
     isMultiplexer: boolean
     /** Number of downstream sub-bus channels (0-based) this board exposes, if it's a multiplexer. */
     muxChannelCount?: number
@@ -118,6 +130,26 @@ export const HAL_BOARD_CATALOG: HalBoardDefinition[] = [
         addressMode: 'free-entry',
         addressRange: [0x40, 0x7f],
         defaultAddress: 0x40,
+    },
+    {
+        // Adafruit seesaw-based I2C NeoPixel driver, via DCC-EX's IO_NeoPixel.h:
+        // HAL(NeoPixel, firstVpin, pixelCount [, mode [, address]]) — one VPin per pixel, mode and
+        // address default to NEO_GRB / 0x60. See https://dcc-ex.com/exrail/cookbooks/neopixels/index.html.
+        id: 'neopixel',
+        label: 'NeoPixel Driver',
+        vendor: 'Adafruit',
+        chip: 'NeoPixel',
+        pinCount: 16,
+        pinCountRange: [1, 512],
+        defaultPixelMode: 'NEO_GRB',
+        pinRole: 'light',
+        isMultiplexer: false,
+        // Driver boards are jumper-addressable from a 0x60 default; DCC-EX accepts any 7-bit
+        // address, so allow the full non-reserved range rather than guess at one board's jumpers.
+        addressMode: 'free-entry',
+        addressRange: [0x08, 0x77],
+        defaultAddress: 0x60,
+        docsUrl: 'https://dcc-ex.com/exrail/cookbooks/neopixels/index.html',
     },
 ]
 

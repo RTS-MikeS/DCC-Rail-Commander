@@ -3,7 +3,7 @@ import { IDialogService } from '@aurelia/dialog'
 import { confirmAction } from '../../utils/confirm-action'
 import { ConfigEditorState } from '../../models/config-editor-state'
 import { HAL_BOARD_CATALOG, getHalBoard, type HalBoardDefinition } from '../../config/hal-boards'
-import { generateHalDevicesBlock, type HalDeviceInstance } from '../../config/hal-devices'
+import { devicePinCount, generateHalDevicesBlock, type HalDeviceInstance } from '../../config/hal-devices'
 
 /**
  * hal-devices-form — the "Accessories" tab of Device Settings for
@@ -91,6 +91,24 @@ export class HalDevicesFormCustomElement {
         target.value = this.formatAddress(device.address)
     }
 
+    pinCount(device: HalDeviceInstance): number {
+        return devicePinCount(device)
+    }
+
+    /** Commits a variable-size board's pin (pixel) count. Reverts to the last valid value if out of range or unparsable. */
+    onPinCountBlur(device: HalDeviceInstance, event: Event): void {
+        const target = event.target as HTMLInputElement
+        const range = this.board(device)?.pinCountRange
+        if (range) {
+            const n = Number(target.value)
+            if (Number.isInteger(n) && n >= range[0] && n <= range[1]) {
+                device.pinCount = n
+                this.onFieldChange()
+            }
+        }
+        target.value = String(this.pinCount(device))
+    }
+
     boardLabel(boardId: string): string {
         return getHalBoard(boardId)?.label ?? boardId
     }
@@ -116,10 +134,11 @@ export class HalDevicesFormCustomElement {
      */
     conflictsFor(device: HalDeviceInstance): string[] {
         const board = this.board(device)
-        if (!board || board.pinCount === 0 || device.vpinStart == null) return []
+        const count = devicePinCount(device)
+        if (!board || count === 0 || device.vpinStart == null) return []
         const source = `${board.label}: ${device.label}`
         return this.editorState
-            .findVpinConflicts(device.vpinStart, board.pinCount, source, 'device')
+            .findVpinConflicts(device.vpinStart, count, source, 'device')
             .map(c => c.source)
     }
 
@@ -144,7 +163,7 @@ export class HalDevicesFormCustomElement {
         })
         const result = await dialog.closed
         if (result.status !== 'ok' || !result.value) return
-        const choice = result.value as { label: string; address: number; parentMuxInstanceId?: string; muxChannel?: number }
+        const choice = result.value as { label: string; address: number; pinCount?: number; parentMuxInstanceId?: string; muxChannel?: number }
         const device: HalDeviceInstance = {
             instanceId: `hal-${Math.random().toString(36).slice(2, 10)}`,
             boardId: board.id,
@@ -153,6 +172,7 @@ export class HalDevicesFormCustomElement {
             vpinStart: board.pinCount > 0 ? this.editorState.nextFreeVpin : null,
             parentMuxInstanceId: choice.parentMuxInstanceId,
             muxChannel: choice.muxChannel,
+            ...(board.pinCountRange ? { pinCount: choice.pinCount ?? board.pinCount } : {}),
         }
         this.devices = board.isMultiplexer ? [device, ...this.devices] : [...this.devices, device]
         this.onFieldChange()
@@ -176,7 +196,7 @@ export class HalDevicesFormCustomElement {
     addSensorsFromDevice(device: HalDeviceInstance): void {
         const board = this.board(device)
         if (!board || board.pinRole !== 'sensor' || device.vpinStart == null) return
-        const newSensors = Array.from({ length: board.pinCount }, (_, i) => ({
+        const newSensors = Array.from({ length: devicePinCount(device) }, (_, i) => ({
             id: device.vpinStart! + i,
             description: `${device.label} ch ${i + 1}`,
         }))

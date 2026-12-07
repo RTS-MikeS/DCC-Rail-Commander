@@ -152,6 +152,30 @@ test.describe('Sensors Editor', () => {
         await expect(page.locator('div.monaco-editor')).not.toContainText('Removable Sensor')
     })
 
+    test("removing a sensor removes its alias too, and the confirm dialog says so", async ({ workspacePage: page }) => {
+        await openSensorsEditor(page)
+        await addSensor(page)
+
+        const row = sensorRows(page).first()
+        const aliasInput = row.locator('alias-picker input')
+        await aliasInput.fill('DOOMED_SENSOR')
+        await aliasInput.blur()
+
+        await openAliasesEditor(page)
+        await switchToRaw(page)
+        await expect(page.locator('aliases-editor div.monaco-editor')).toContainText('ALIAS(DOOMED_SENSOR, 100)')
+
+        await openSensorsEditor(page)
+        await sensorRows(page).first().locator('button[title="Remove sensor"]').click()
+        await expect(page.getByTestId('confirm-dialog')).toContainText('Its alias DOOMED_SENSOR will also be removed.')
+        await answerConfirmDialog(page, 'confirm')
+        await expect(page.getByText('No sensors yet')).toBeVisible()
+
+        await openAliasesEditor(page)
+        await switchToRaw(page)
+        await expect(page.locator('aliases-editor div.monaco-editor')).not.toContainText('DOOMED_SENSOR')
+    })
+
     // ── Raw → Visual sync ─────────────────────────────────────────────────────
 
     test('sensors typed in raw appear in visual after switching tab', async ({ workspacePage: page }) => {

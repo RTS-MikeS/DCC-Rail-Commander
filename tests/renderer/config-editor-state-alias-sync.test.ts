@@ -9,6 +9,7 @@ describe('ConfigEditorState.syncAliasForId', () => {
             hasChanges: false,
             _syncToInstallerState: vi.fn(),
             _refreshVirtualEventRefs: vi.fn(),
+            renameAliasReferences: vi.fn(),
             validateAliasTargetId: vi.fn().mockReturnValue({ ok: true }),
             getObjectIdReferences: vi.fn().mockReturnValue([{ type: 'Turnout' }]),
         }
@@ -36,6 +37,7 @@ describe('ConfigEditorState.syncAliasForId', () => {
             hasChanges: false,
             _syncToInstallerState: vi.fn(),
             _refreshVirtualEventRefs: vi.fn(),
+            renameAliasReferences: vi.fn(),
             validateAliasTargetId: vi.fn().mockReturnValue({ ok: true }),
             getObjectIdReferences: vi.fn().mockReturnValue([{ type: 'Turnout' }]),
         }
@@ -63,6 +65,7 @@ describe('ConfigEditorState.syncAliasForId', () => {
             hasChanges: false,
             _syncToInstallerState: vi.fn(),
             _refreshVirtualEventRefs: vi.fn(),
+            renameAliasReferences: vi.fn(),
             validateAliasTargetId: vi.fn().mockReturnValue({ ok: true }),
             getObjectIdReferences: vi.fn().mockReturnValue([{ type: 'Turnout' }]),
         }
@@ -92,6 +95,7 @@ describe('ConfigEditorState.syncAliasForId', () => {
             hasChanges: false,
             _syncToInstallerState: vi.fn(),
             _refreshVirtualEventRefs: vi.fn(),
+            renameAliasReferences: vi.fn(),
             validateAliasTargetId: vi.fn().mockReturnValue({ ok: true }),
             getObjectIdReferences: vi.fn().mockReturnValue([{ type: 'Roster' }, { type: 'Turnout' }]),
         }
@@ -121,6 +125,7 @@ describe('ConfigEditorState.syncAliasForId', () => {
             hasChanges: false,
             _syncToInstallerState: vi.fn(),
             _refreshVirtualEventRefs: vi.fn(),
+            renameAliasReferences: vi.fn(),
             validateAliasTargetId: vi.fn().mockReturnValue({ ok: true }),
             getObjectIdReferences: vi.fn().mockReturnValue([{ type: 'Roster' }, { type: 'Turnout' }]),
         }
@@ -143,6 +148,7 @@ describe('ConfigEditorState.syncAliasForId', () => {
             hasChanges: false,
             _syncToInstallerState: vi.fn(),
             _refreshVirtualEventRefs: vi.fn(),
+            renameAliasReferences: vi.fn(),
             validateAliasTargetId: vi.fn().mockReturnValue({ ok: true }),
             getObjectIdReferences: vi.fn().mockReturnValue([]),
         }
@@ -164,6 +170,7 @@ describe('ConfigEditorState.syncAliasForId', () => {
                 strictAliases: true,
                 _syncToInstallerState: vi.fn(),
                 _refreshVirtualEventRefs: vi.fn(),
+                renameAliasReferences: vi.fn(),
                 validateAliasTargetId: vi.fn().mockReturnValue({ ok: true }),
                 getObjectIdReferences: vi.fn().mockReturnValue([{ type: 'Turnout' }]),
             }
@@ -184,6 +191,7 @@ describe('ConfigEditorState.syncAliasForId', () => {
                 strictAliases: false,
                 _syncToInstallerState: vi.fn(),
                 _refreshVirtualEventRefs: vi.fn(),
+                renameAliasReferences: vi.fn(),
                 validateAliasTargetId: vi.fn().mockReturnValue({ ok: true }),
                 getObjectIdReferences: vi.fn().mockReturnValue([{ type: 'Turnout' }]),
             }
@@ -203,6 +211,7 @@ describe('ConfigEditorState.syncAliasForId', () => {
                 strictAliases: true,
                 _syncToInstallerState: vi.fn(),
                 _refreshVirtualEventRefs: vi.fn(),
+                renameAliasReferences: vi.fn(),
                 validateAliasTargetId: vi.fn().mockReturnValue({ ok: true }),
                 getObjectIdReferences: vi.fn().mockReturnValue([{ type: 'Turnout' }]),
             }
@@ -307,12 +316,27 @@ describe('ConfigEditorState — which existing objects need an alias', () => {
         expect(getViaPrototype(state, 'rosterAddressesNeedingAlias')).toEqual(new Set([3]))
     })
 
+    it('signals need an alias by signalId() — a pin signal by its red pin', () => {
+        const state = {
+            strictAliases: true,
+            aliases: [{ name: 'HOME_SIG', value: '22', aliasType: 'Signal' }, { name: 'NOT_A_SIGNAL', value: '1000', aliasType: 'Sensor' }],
+            turnouts: [], sensors: [], roster: [], routes: [], sequences: [], automations: [],
+            signals: [
+                { type: 'PIN', red: 22, amber: 23, green: 24 },
+                { type: 'NEOPIXEL', id: 1000, redColour: 0, amberColour: 0, greenColour: 0 },
+            ],
+        }
+        expect(getViaPrototype(state, 'signalIdsNeedingAlias')).toEqual(new Set([1000]))
+        expect(getViaPrototype(state, 'filesNeedingAlias')).toEqual(new Set(['mySignals.h']))
+    })
+
     it('filesNeedingAlias lists a file only when it has at least one un-aliased object', () => {
         const state = {
             strictAliases: true,
             aliases: [{ name: 'MAIN_JUNCTION', value: '200', aliasType: 'Turnout' }],
             turnouts: [{ id: 200 }],
             sensors: [{ id: 1 }],
+            signals: [],
             roster: [],
             routes: [],
             sequences: [],

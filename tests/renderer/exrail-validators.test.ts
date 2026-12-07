@@ -132,3 +132,56 @@ describe('ALIAS validator (myAliases.h)', () => {
         expect(markers[0].message).toContain('expects 1 or 2 arguments')
     })
 })
+
+describe('NeoPixel signal syntax', () => {
+    it('accepts every documented NEOPIXEL_SIGNAL colour form', () => {
+        const text = [
+            'NEOPIXEL_SIGNAL(1002, 0xFF0000, 0xFF6400, 0x00FF00)',
+            'NEOPIXEL_SIGNAL(1000, NeoRGB(255,0,0), NeoRGB(255,100,0), NeoRGB(0,255,0))',
+            'DCC_SIGNAL(30, 100)',
+        ].join('\n')
+        expect(_runValidatorsForTest('mySignals.h', text, DATA)).toEqual([])
+    })
+
+    it('accepts NeoRGB in a #define and NEOPIXEL in an AUTOSTART', () => {
+        const text = [
+            '#define AMBERLAMP NeoRGB(255,100,0)',
+            'AUTOSTART',
+            '  NEOPIXEL(1000, 255, 100, 0)',
+            'DONE',
+        ].join('\n')
+        expect(_runValidatorsForTest('myAutomation.h', text, DATA)).toEqual([])
+    })
+
+    it('flags a mis-cased NeoRGB with the right spelling', () => {
+        const markers = _runValidatorsForTest('mySignals.h', 'NEOPIXEL_SIGNAL(1000, neorgb(255,0,0), 0xFF6400, 0x00FF00)', DATA)
+        expect(markers.map((m) => m.message)).toContain("EXRAIL is case-sensitive — 'neorgb' should be 'NeoRGB'.")
+    })
+})
+
+describe('signal aliases', () => {
+    const data: ExrailCompletionData = {
+        ...DATA,
+        signals: [{ type: 'NEOPIXEL', id: 1000, redColour: 0xff0000, amberColour: 0xff6400, greenColour: 0x00ff00 }],
+        aliases: [...DATA.aliases, { name: 'HOME_SIG', value: '1000', aliasType: 'Signal' }],
+    }
+
+    it('accepts a signal referenced by its alias', () => {
+        expect(_runValidatorsForTest('myRoutes.h', 'ROUTE(1, "R")\nRED(HOME_SIG)\nDONE', data)).toEqual([])
+    })
+
+    it('rejects a non-signal alias where a signal is expected', () => {
+        const markers = _runValidatorsForTest('myRoutes.h', 'ROUTE(1, "R")\nRED(MAIN_JUNCTION)\nDONE', data)
+        expect(markers.map((m) => m.message)).toContain("'MAIN_JUNCTION' is not a configured Signal ID or alias.")
+    })
+
+    it('accepts an ALIAS that targets a signal', () => {
+        expect(_runValidatorsForTest('myAliases.h', 'ALIAS(HOME_SIG, 1000)', data)).toEqual([])
+    })
+
+    it('flags an un-aliased signal in mySignals.h under Strict aliases', () => {
+        const text = 'NEOPIXEL_SIGNAL(1000, 0xFF0000, 0xFF6400, 0x00FF00)\nSIGNAL(22, 23, 24)'
+        const markers = _runValidatorsForTest('mySignals.h', text, undefined, undefined, [{ name: 'HOME_SIG', value: '1000', aliasType: 'Signal' }])
+        expect(markers.map((m) => m.message)).toEqual(['This signal has no alias — required while Strict aliases is enabled.'])
+    })
+})

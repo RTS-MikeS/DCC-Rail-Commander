@@ -12,7 +12,7 @@
 import * as monaco from 'monaco-editor'
 import { EXRAIL_REFERENCE_COMMANDS, getTargetTypes, isExrailCompletionFile, type ExrailCompletionData, type ExrailRefKind } from '../utils/exrail-completions'
 import { definedTracksFor } from '../components/visual-editors/exrail-block-compiler'
-import { collectObjectIdReferences, getPrimaryAliasForId, inferAliasTypes, parseAliasNumericValue, validateAliasName, validateAliasValue, validateSequenceIds, type AliasEntry, type AliasTargetType, type ObjectIdCollections, type SequenceIdEntry, type SequenceIdViolation, type SequenceObjectKind } from '../utils/myAutomationParser'
+import { collectObjectIdReferences, getPrimaryAliasForId, inferAliasTypes, parseAliasNumericValue, signalId, validateAliasName, validateAliasValue, validateSequenceIds, type AliasEntry, type AliasTargetType, type ObjectIdCollections, type SequenceIdEntry, type SequenceIdViolation, type SequenceObjectKind } from '../utils/myAutomationParser'
 import { getSharedConfigEditorState } from '../utils/exrail-editor-state'
 import { getCompletions } from './file-configs'
 import type { QuickCompileDiagnostic } from '../../../types/ipc'
@@ -642,7 +642,7 @@ function validateAlias(text: string, out: monaco.editor.IMarkerData[]): void {
         } else {
             out.push(makeMarker(
                 text, m.index, m.index + m[0].length,
-                'ALIAS requires a value referencing an existing Roster/Turnout/Sensor/Route/Sequence ID.',
+                'ALIAS requires a value referencing an existing Roster/Turnout/Sensor/Signal/Route/Sequence ID.',
             ))
         }
     }
@@ -657,7 +657,7 @@ interface AliasTargetData extends ObjectIdCollections {
 
 /**
  * Flags an ALIAS whose numeric value doesn't match any currently configured
- * Roster/Turnout/Sensor/Route/Sequence ID — the alias would resolve to nothing.
+ * Roster/Turnout/Sensor/Signal/Route/Sequence ID — the alias would resolve to nothing.
  */
 function validateAliasTargets(text: string, out: monaco.editor.IMarkerData[], data: AliasTargetData): void {
     for (const { argsRaw, innerStart } of eachMacroCall(text, 'ALIAS')) {
@@ -670,7 +670,7 @@ function validateAliasTargets(text: string, out: monaco.editor.IMarkerData[], da
         const n = Number(value.value)
         if (collectObjectIdReferences(n, data).length === 0) {
             out.push(makeMarker(text, value.start, value.end,
-                `Alias value ${n} does not match any configured Roster/Turnout/Sensor/Route/Sequence ID.`,
+                `Alias value ${n} does not match any configured Roster/Turnout/Sensor/Signal/Route/Sequence ID.`,
             ))
         }
     }
@@ -689,7 +689,7 @@ function isValidExrailReference(value: string, targetTypes: ExrailRefKind[], dat
                 case 'Sensor': return (data.sensors ?? []).some((s) => s.id === n)
                 case 'Route': return (data.routes ?? []).some((r) => r.id === n)
                 case 'Sequence': return (data.sequences ?? []).some((s) => s.id === n)
-                case 'Signal': return (data.signals ?? []).some((s) => (s.type === 'DCC' ? s.id === n : s.red === n))
+                case 'Signal': return (data.signals ?? []).some((s) => signalId(s) === n)
                 default: return false
             }
         })
@@ -805,6 +805,13 @@ function buildStealthArgMask(scanText: string): boolean[] {
 }
 
 /**
+ * Mixed-case EXRAIL helper functions that are valid in command position (followed by `(`) but
+ * aren't commands themselves, so the ALL-CAPS completion-label vocabulary never includes them —
+ * e.g. `NeoRGB(255,100,0)` inside a NEOPIXEL_SIGNAL or a `#define`. Keyed by lowercase name.
+ */
+const EXRAIL_HELPER_FUNCTIONS = new Map([['neorgb', 'NeoRGB']])
+
+/**
  * EXRAIL command names are C preprocessor macros and are case-sensitive —
  * `throw(200)` is not recognised as `THROW(200)`, it's an undefined symbol that
  * fails to compile. Flags any word that matches a known command name only when
@@ -877,6 +884,8 @@ function validateUnknownExrailCommand(text: string, filename: string, out: monac
         const token = m[0]
         const upper = token.toUpperCase()
         if (canonicalNames.has(upper)) continue  // known command, right case or wrong — casing validator's job
+        const helper = EXRAIL_HELPER_FUNCTIONS.get(token.toLowerCase())
+        if (helper === token) continue  // e.g. NeoRGB(...) — a helper function, not a command
         if (stringMask[m.index]) continue  // inside a quoted string
         if (stealthMask[m.index]) continue  // inside a STEALTH/STEALTH_GLOBAL C++ body, not EXRAIL
 
@@ -891,7 +900,9 @@ function validateUnknownExrailCommand(text: string, filename: string, out: monac
 
         if (followedByParen || isBareLine) {
             out.push(makeMarker(text, m.index, afterIdx,
-                `'${token}' is not a recognised EXRAIL command.`,
+                helper && followedByParen
+                    ? `EXRAIL is case-sensitive — '${token}' should be '${helper}'.`
+                    : `'${token}' is not a recognised EXRAIL command.`,
             ))
         }
     }
@@ -942,6 +953,7 @@ export function findUnrecognizedExrailCommands(
             const token = m[0]
             const upper = token.toUpperCase()
             if (canonicalNames.has(upper)) continue
+            if (EXRAIL_HELPER_FUNCTIONS.get(token.toLowerCase()) === token) continue  // e.g. NeoRGB(...)
             if (stringMask[m.index]) continue
             if (stealthMask[m.index]) continue
 
@@ -1068,6 +1080,9 @@ const STRICT_ALIAS_TARGETS: Record<string, { source: string; type: AliasTargetTy
     // parseSensorsFromFile's doc comment in myAutomationParser.ts) — scanComments keeps
     // validateAliasRequired() from blanking them out before matching.
     'mySensors.h': { source: '\\/\\/\\s*Sensor\\s+(\\d+)', type: 'Sensor', scanComments: true },
+    // The first argument is the signal's id for every kind: SIGNAL/SIGNALH's red pin, or a
+    // DCC_SIGNAL/NEOPIXEL_SIGNAL's own id — the same number signalId() returns.
+    'mySignals.h': { source: '\\b(?:SIGNALH|SIGNAL|DCC_SIGNAL|NEOPIXEL_SIGNAL)\\s*\\(\\s*(\\d+)', type: 'Signal' },
     'myRoutes.h': { source: '\\bROUTE\\s*\\(\\s*(\\d+)', type: 'Route' },
     'mySequences.h': { source: '\\bSEQUENCE\\s*\\(\\s*(\\d+)', type: 'Sequence' },
     'myAutomations.h': { source: '\\bAUTOMATION\\s*\\(\\s*(\\d+)', type: 'Automation' },
@@ -1177,6 +1192,7 @@ function validateModel(model: monaco.editor.ITextModel): void {
                 roster: state.roster,
                 turnouts: state.turnouts,
                 sensors: state.sensors,
+                signals: state.signals,
                 routes: state.routes,
                 sequences: state.sequences,
             })

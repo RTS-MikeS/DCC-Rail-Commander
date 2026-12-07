@@ -82,20 +82,29 @@
                         </select>
                     </div>
 
+                    <!-- Pixel count (variable-size boards, e.g. NeoPixel) -->
+                    <div class="flex flex-col gap-1" if.bind="board(device).pinCountRange">
+                        <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide"
+                            title.bind="'1 VPin per pixel, ' + board(device).pinCountRange[0] + '–' + board(device).pinCountRange[1]">Pixel Count</label>
+                        <input type="number" data-field="pinCount" min.bind="board(device).pinCountRange[0]" max.bind="board(device).pinCountRange[1]"
+                            value.to-view="(device.pinCount ?? board(device).pinCount)" blur.trigger="onPinCountBlur(device, $event)"
+                            class="w-24 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors" />
+                    </div>
+
                     <!-- VPin start -->
-                    <div class="flex flex-col gap-1" if.bind="board(device).pinCount > 0">
+                    <div class="flex flex-col gap-1" if.bind="(device.pinCount ?? board(device).pinCount) > 0">
                         <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">VPin Start</label>
                         <input type="number" data-field="vpinStart" value.two-way="device.vpinStart" input.trigger="onFieldChange()"
                             class="w-24 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors" />
                     </div>
 
-                    <span if.bind="board(device).pinCount > 0" class="text-xs text-gray-500 dark:text-gray-400 pb-1.5">
-                        Uses VPins ${device.vpinStart}&ndash;${device.vpinStart + board(device).pinCount - 1}
+                    <span if.bind="(device.pinCount ?? board(device).pinCount) > 0" class="text-xs text-gray-500 dark:text-gray-400 pb-1.5">
+                        Uses VPins ${device.vpinStart}&ndash;${device.vpinStart + (device.pinCount ?? board(device).pinCount) - 1}
                     </span>
 
                     <button if.bind="board(device).pinRole === 'sensor'" click.trigger="addSensorsFromDevice(device)"
                         class="ml-auto shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-200 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/20 text-gray-900 dark:text-white transition-colors">
-                        Add ${board(device).pinCount} Sensors from this Device
+                        Add ${(device.pinCount ?? board(device).pinCount)} Sensors from this Device
                     </button>
                 </div>
 

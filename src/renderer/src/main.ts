@@ -30,6 +30,7 @@ import { ConfigEditorState } from './models/config-editor-state'
 // Config editor components
 import { MonacoEditorCustomElement } from './components/monaco-editor'
 import { VpinPickerCustomElement } from './components/vpin-picker'
+import { NeopixelColourPickerCustomElement } from './components/neopixel-colour-picker'
 import { FolderTreePanelCustomElement } from './components/folder-tree-panel'
 import { UpdateButtonCustomElement } from './components/update-button'
 import { AliasPickerCustomElement } from './components/alias-picker'
@@ -107,6 +108,7 @@ new Aurelia()
         // Config editor custom elements
         MonacoEditorCustomElement,
         VpinPickerCustomElement,
+        NeopixelColourPickerCustomElement,
         FolderTreePanelCustomElement,
         UpdateButtonCustomElement,
         AliasPickerCustomElement,

@@ -135,3 +135,37 @@ describe('EXRAIL completion helpers', () => {
         expect(buildExrailEnumSuggestions('TURNOUT(1, 100, 0, ')).toEqual([])
     })
 })
+describe('NeoPixel signal completions', () => {
+    const labels = (file: string) => getCompletions(file).map((c) => c.label)
+
+    it('offers every NEOPIXEL_SIGNAL form the Signals editor can read back in mySignals.h', () => {
+        expect(labels('mySignals.h')).toEqual(expect.arrayContaining(['SIGNAL', 'SIGNALH', 'DCC_SIGNAL', 'NEOPIXEL_SIGNAL', 'NEOPIXEL_SIGNAL (NeoRGB colours)', 'NeoRGB']))
+        expect(labels('mySignals.h')).not.toContain('NEOPIXEL_SIGNAL (#define lamp colours)')
+    })
+
+    it('offers the #define and one-pixel-per-aspect patterns in myAutomation.h', () => {
+        expect(labels('myAutomation.h')).toEqual(expect.arrayContaining([
+            'NEOPIXEL_SIGNAL', 'NEOPIXEL', 'NEOPIXEL_SIGNAL (#define lamp colours)', 'NeoPixel signal (one pixel per aspect)',
+        ]))
+    })
+
+    it('uses the cookbook amber (0xFF6400) and documents all three colour forms', () => {
+        const neo = getCompletions('mySignals.h').find((c) => c.label === 'NEOPIXEL_SIGNAL')!
+        expect(neo.insertText).toContain('0xFF6400')
+        expect(neo.hover?.example).toContain('NeoRGB(255,100,0)')
+        expect(neo.hover?.example).toContain('#define REDLAMP')
+    })
+
+    it('has exactly one NEOPIXEL entry in myAutomation.h (the curated one)', () => {
+        expect(labels('myAutomation.h').filter((l) => l === 'NEOPIXEL')).toHaveLength(1)
+    })
+})
+
+describe('signal alias completions', () => {
+    it('suggests a Signal alias as a RED() argument', () => {
+        const data = { ...COMPLETION_DATA, aliases: [...COMPLETION_DATA.aliases, { name: 'HOME_SIG', value: '8', aliasType: 'Signal' as const }] }
+        const labels = buildExrailSymbolSuggestions('myRoutes.h', '  RED(', data).map(s => s.label)
+        expect(labels).toContain('HOME_SIG')
+        expect(labels).not.toContain('JUNCTION_MAIN')
+    })
+})

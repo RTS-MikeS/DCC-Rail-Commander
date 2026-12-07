@@ -110,6 +110,10 @@ export class AliasesEditorCustomElement {
             return
         }
         this.errorMessage = ''
+        // Renaming an alias carries every existing use of it (routes, events, custom files...) along.
+        const oldName = this.lastValidAliases[idx]?.name ?? this.state.aliases[idx]?.name
+        const newName = a.name.trim()
+        if (oldName && newName && oldName !== newName) this.state.renameAliasReferences(oldName, newName)
         this.state.aliases = normalized.aliases
         this.state.syncAll()
         this.lastValidAliases = this.cloneAliases(this.state.aliases)

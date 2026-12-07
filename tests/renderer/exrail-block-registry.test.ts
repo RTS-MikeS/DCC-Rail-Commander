@@ -19,7 +19,7 @@ const POPULATED: DefinedObjects = {
     roster: [{ dccAddress: 3, name: 'Loco', functions: [], comment: '' }],
     turnouts: [{ type: 'DCC', id: 200, addr: 1, subAddr: 0, description: '', defaultState: 'CLOSED' }],
     sensors: [{ id: 100, description: '' }],
-    signals: [{ red: 1, amber: 2, green: 3 }],
+    signals: [{ red: 1, amber: 2, green: 3 }, { type: 'NEOPIXEL', id: 1000, redColour: 0xff0000, amberColour: 0xff6400, greenColour: 0x00ff00 }],
     routes: [{ id: 1, description: '', body: '' }],
     sequences: [{ id: 1, body: '' }],
     aliases: [],
@@ -126,6 +126,21 @@ describe('BLOCK_REGISTRY toolbox categories', () => {
     })
 })
 
+describe('NEOPIXEL block', () => {
+    const block = BLOCK_REGISTRY.find((b) => b.id === 'NEOPIXEL')!
+
+    it('is only offered once the project has a NeoPixel signal', () => {
+        expect(block.isAvailable(EMPTY)).toBe(false)
+        expect(block.isAvailable({ ...EMPTY, signals: [{ red: 1, amber: 2, green: 3 }] })).toBe(false)
+        expect(block.isAvailable(POPULATED)).toBe(true)
+    })
+
+    it('emits the colour as r, g, b and omits a count of 1', () => {
+        expect(block.emit({ vpin: 1000, colour: '#ff6400', count: 1 })).toBe('NEOPIXEL(1000, 255, 100, 0)')
+        expect(block.emit({ vpin: 1000, colour: '#0000ff', count: 8 })).toBe('NEOPIXEL(1000, 0, 0, 255, 8)')
+    })
+})
+
 describe('BLOCK_REGISTRY emit() output never trips the EXRAIL casing/reference validators', () => {
     it('every stack/branch/cap block emits text with no casing or reference diagnostics', () => {
         const trackFixture = [{ value: 'A', label: 'Track A' }]
@@ -148,6 +163,8 @@ describe('BLOCK_REGISTRY emit() output never trips the EXRAIL casing/reference v
             routeOrSequenceRef: POPULATED.routes![0].id,
             signalRef: POPULATED.signals[0].red,
             trackRef: trackFixture[0].value,
+            pixelRef: 1000,
+            colour: '#ff6400',
             number: 1,
             string: 'x',
         }

@@ -72,6 +72,163 @@ test.describe('Accessories — HAL Devices', () => {
         await expect(page.locator('automation-editor div.monaco-editor'))
             .toContainText(`HAL(PCA9555, ${vpinStart}, 16, {I2CMux_1, SubBus_2, 0x20})`)
     })
+
+    test('adding a NeoPixel driver with a chosen address and pixel count generates HAL(NeoPixel, ...)', async ({ csb1StackedPage }) => {
+        const page = csb1StackedPage
+        await openAccessoriesTab(page)
+
+        await page.locator('hal-devices-form select').first().selectOption({ label: 'NeoPixel Driver' })
+        await page.locator('hal-devices-form').getByRole('button', { name: 'Add Board' }).click()
+        const dialog = page.getByTestId('hal-board-add-dialog')
+        await dialog.locator('[data-field="add-label"]').fill('Platform lights')
+        await dialog.locator('[data-field="add-address"]').fill('0x61')
+
+        // Out of range (max 512) disables Create.
+        await dialog.locator('[data-field="add-pinCount"]').fill('513')
+        await expect(dialog.getByRole('button', { name: 'Create' })).toBeDisabled()
+        await dialog.locator('[data-field="add-pinCount"]').fill('24')
+        await dialog.getByRole('button', { name: 'Create' }).click()
+
+        const row = page.locator('hal-devices-form [data-board-id="neopixel"]')
+        await expect(row).toBeVisible()
+        await expect(row.locator('[data-field="pinCount"]')).toHaveValue('24')
+        const vpinStart = Number(await row.locator('[data-field="vpinStart"]').inputValue())
+        await expect(row).toContainText(`Uses VPins ${vpinStart}–${vpinStart + 23}`)
+
+        // Editing the count in the row updates the VPin range shown.
+        await row.locator('[data-field="pinCount"]').fill('512')
+        await row.locator('[data-field="pinCount"]').blur()
+        await expect(row).toContainText(`Uses VPins ${vpinStart}–${vpinStart + 511}`)
+
+        await openAutomationRaw(page)
+        const editor = page.locator('automation-editor div.monaco-editor')
+        await expect(editor).toContainText('HAL(board=neopixel, label="Platform lights")')
+        await expect(editor).toContainText(`HAL(NeoPixel, ${vpinStart}, 512, NEO_GRB, 0x61)`)
+    })
+
+    test('a NeoPixel signal picks a pixel on a NeoPixel driver and writes NEOPIXEL_SIGNAL with its colours', async ({ csb1StackedPage }) => {
+        const page = csb1StackedPage
+        await openAccessoriesTab(page)
+        await addPca9685(page)
+        await page.locator('hal-devices-form select').first().selectOption({ label: 'NeoPixel Driver' })
+        await page.locator('hal-devices-form').getByRole('button', { name: 'Add Board' }).click()
+        const dialog = page.getByTestId('hal-board-add-dialog')
+        await dialog.locator('[data-field="add-label"]').fill('Signal pixels')
+        await dialog.getByRole('button', { name: 'Create' }).click()
+        const neoRow = page.locator('hal-devices-form [data-board-id="neopixel"]')
+        await expect(neoRow).toBeVisible()
+        const pixelStart = Number(await neoRow.locator('[data-field="vpinStart"]').inputValue())
+
+        await page.getByText('Signals', { exact: true }).first().click()
+        await page.getByRole('button', { name: 'Add Signal' }).click()
+        const row = page.getByTestId('signal-row')
+
+        // The plain Pins kind still lists every board (LED signals on expander outputs are common).
+        const pinSource = row.locator('vpin-picker').first().locator('[data-field="pin-source"]')
+        await expect(pinSource.locator('option', { hasText: 'PCA9685' })).toHaveCount(1)
+
+        // Strict aliases is on by default — name the signal before any other edit can commit. The
+        // alias then follows the signal's id through the kind change and the pixel pick below.
+        await expect(row.getByTestId('alias-warning-dot')).toBeVisible()
+        const aliasInput = row.locator('alias-picker input')
+        await aliasInput.fill('HOME_SIG')
+        await aliasInput.blur()
+        await expect(row.getByTestId('alias-warning-dot')).toHaveCount(0)
+
+        await row.locator('select').first().selectOption({ label: 'NeoPixel (one pixel, 3 colours)' })
+        const pixel = row.getByTestId('neopixel-signal-pixel')
+        await expect(pixel).toBeVisible()
+        // Defaults to the first free pixel on the driver; only NeoPixel drivers are offered.
+        const pixelSource = pixel.locator('[data-field="pin-source"]')
+        await expect(pixelSource.locator('option', { hasText: 'Signal pixels' })).toHaveCount(1)
+        await expect(pixelSource.locator('option', { hasText: 'PCA9685' })).toHaveCount(0)
+        await pixel.locator('[data-field="pin-channel"]').selectOption({ label: 'Ch 3' })
+
+        // Aspect colours are fixed, read-only swatches.
+        await expect(row.locator('[data-aspect="amberColour"]')).toHaveAttribute('title', 'Amber: Amber')
+        await expect(row.locator('button[data-aspect]')).toHaveCount(0)
+
+        // Initial defaults to Red; the custom-colour picker only appears for "Custom colour".
+        const initial = row.locator('[data-field="initialState"]')
+        await expect(initial).toHaveValue('RED')
+        const picker = row.getByTestId('neopixel-colour-picker')
+        await expect(picker).toHaveCount(0)
+        await initial.selectOption({ label: 'Custom colour' })
+        const preview = picker.locator('.e-split-preview')
+        await expect(preview).toHaveCSS('background-color', 'rgb(255, 255, 255)') // starts White
+        await picker.locator('.e-dropdown-btn').click()
+        const yellowTile = page.locator('.e-colorpicker-popup.e-popup-open .e-tile[title="Yellow"]')
+        await yellowTile.waitFor({ state: 'visible', timeout: 5_000 })
+        await yellowTile.click()
+        await expect(preview).toHaveCSS('background-color', 'rgb(255, 255, 0)')
+        await page.keyboard.press('Escape')
+
+        await page.getByRole('button', { name: 'Raw' }).first().click()
+        await expect(page.locator('signals-editor div.monaco-editor'))
+            .toContainText(`NEOPIXEL_SIGNAL(${pixelStart + 2}, 0xFF0000, 0xFF6400, 0x00FF00)`)
+
+        // The initial aspect lands in myStartup.h's managed AUTOSTART block.
+        await page.getByText('Startup', { exact: true }).first().click()
+        await page.locator('startup-editor').getByRole('button', { name: 'Raw' }).click()
+        const startup = page.locator('startup-editor div.monaco-editor')
+        await expect(startup).toContainText('DCC-Rail-Commander Signal Defaults')
+        // Named by its alias, like turnout defaults.
+        await expect(startup).toContainText('NEOPIXEL(HOME_SIG, 255, 255, 0)')
+
+        // The alias was carried along to the chosen pixel.
+        await page.getByText('Aliases', { exact: true }).first().click()
+        await page.locator('aliases-editor').getByRole('button', { name: 'Raw' }).click()
+        await expect(page.locator('aliases-editor div.monaco-editor')).toContainText(`ALIAS(HOME_SIG, ${pixelStart + 2})`)
+    })
+
+    test('with Strict aliases on, a new signal can still become a NeoPixel signal before it has an alias', async ({ csb1StackedPage }) => {
+        const page = csb1StackedPage
+        await openAccessoriesTab(page)
+        await page.locator('hal-devices-form select').first().selectOption({ label: 'NeoPixel Driver' })
+        await page.locator('hal-devices-form').getByRole('button', { name: 'Add Board' }).click()
+        await page.getByTestId('hal-board-add-dialog').getByRole('button', { name: 'Create' }).click()
+        const pixelStart = Number(await page.locator('hal-devices-form [data-board-id="neopixel"] [data-field="vpinStart"]').inputValue())
+
+        await page.getByText('Signals', { exact: true }).first().click()
+        const row = page.getByTestId('signal-row')
+        const pixel = row.getByTestId('neopixel-signal-pixel')
+        const channel = pixel.locator('[data-field="pin-channel"]')
+        const initial = row.locator('[data-field="initialState"]')
+
+        for (const [n, expectedChannel] of [[1, 'Ch 1'], [2, 'Ch 2']] as const) {
+            await page.getByRole('button', { name: 'Add Signal' }).click()
+            // No alias yet — choosing the kind is part of creating the signal, so it isn't blocked,
+            // and each new NeoPixel signal takes the next free pixel.
+            await row.locator('select').first().selectOption({ label: 'NeoPixel (one pixel, 3 colours)' })
+            await expect(pixel).toBeVisible()
+            await expect(channel).toHaveValue(expectedChannel)
+
+            // Any other edit is still blocked until the signal has an alias — and the dropdowns
+            // must snap back to what the signal really has, not keep showing the refused choice.
+            await initial.selectOption({ label: 'Green' })
+            await expect(initial).toHaveValue('RED')
+            await channel.selectOption({ label: 'Ch 9' })
+            await expect(channel).toHaveValue(expectedChannel)
+
+            const aliasInput = row.locator('alias-picker input')
+            await aliasInput.fill(`SIG_${n}`)
+            await aliasInput.blur()
+            await initial.selectOption({ label: 'Green' })
+            await expect(initial).toHaveValue('GREEN')
+        }
+
+        // Once named, re-pointing works and the alias follows the pixel.
+        await channel.selectOption({ label: 'Ch 9' })
+        await page.getByRole('button', { name: 'Raw' }).first().click()
+        const raw = page.locator('signals-editor div.monaco-editor')
+        await expect(raw).toContainText(`NEOPIXEL_SIGNAL(${pixelStart}, 0xFF0000, 0xFF6400, 0x00FF00)`)
+        await expect(raw).toContainText(`NEOPIXEL_SIGNAL(${pixelStart + 8}, 0xFF0000, 0xFF6400, 0x00FF00)`)
+        await page.getByText('Aliases', { exact: true }).first().click()
+        await page.locator('aliases-editor').getByRole('button', { name: 'Raw' }).click()
+        const aliases = page.locator('aliases-editor div.monaco-editor')
+        await expect(aliases).toContainText(`ALIAS(SIG_1, ${pixelStart})`)
+        await expect(aliases).toContainText(`ALIAS(SIG_2, ${pixelStart + 8})`)
+    })
 })
 
 /** Adds a PCA9685 board (defaults to address 0x40, VPin 100) and returns once its row is visible. */

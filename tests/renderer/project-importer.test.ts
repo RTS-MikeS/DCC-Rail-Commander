@@ -200,6 +200,15 @@ describe('importExistingProject — leftover content and file status', () => {
         expect(configFile(result, 'hal.h')).toContain('HAL(PCA9555, 276, 16, 0x20)')
     })
 
+    it('merges a NEOPIXEL_SIGNAL into mySignals.h, but leaves one with unreadable colours as leftover', () => {
+        const files = [fileOf('lights.h', 'NEOPIXEL_SIGNAL(1000,0xFF0000,0xFF6400,0x00FF00)\nNEOPIXEL_SIGNAL(1001,REDLAMP,AMBERLAMP,GREENLAMP)')]
+        const result = importExistingProject(files)
+        expect(configFile(result, 'mySignals.h')).toContain('NEOPIXEL_SIGNAL(1000, 0xFF0000, 0xFF6400, 0x00FF00)')
+        const leftover = configFile(result, 'lights.h') ?? ''
+        expect(leftover).toContain('NEOPIXEL_SIGNAL(1001,REDLAMP,AMBERLAMP,GREENLAMP)')
+        expect(leftover).not.toContain('NEOPIXEL_SIGNAL(1000')
+    })
+
     it('merges an AUTOMATION(...) block into myAutomations.h, not a leftover file', () => {
         const files = [fileOf('atm.h', 'AUTOMATION(1, "Test")\nPRINT("hi")\nDONE')]
         const result = importExistingProject(files)

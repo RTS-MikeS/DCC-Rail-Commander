@@ -1,3 +1,4 @@
+import { withAliasNote } from '../../utils/confirm-action'
 import { IObserverLocator, queueTask, resolve } from 'aurelia'
 import { loadTreeWidth, saveTreeWidth } from '../../utils/tree-width'
 import { IDialogService } from '@aurelia/dialog'
@@ -1118,7 +1119,7 @@ export class TurnoutEditorCustomElement {
         event?.stopPropagation()
         const entry = this.state.turnouts[index]
         const name = this.getDisplayName(entry)
-        const confirmed = await this._confirm(`Delete "${name}"?`, `Are you sure you want to remove this turnout?`)
+        const confirmed = await this._confirm(`Delete "${name}"?`, withAliasNote('Are you sure you want to remove this turnout?', entry ? this.state.aliasRemovalNote(entry.id, 'Turnout') : ''))
         if (!confirmed) return
         if (this.editBufferIndex === index) this.clearBuffer()
         else if (this.editBufferIndex !== null && this.editBufferIndex > index) {

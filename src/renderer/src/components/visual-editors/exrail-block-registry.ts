@@ -6,6 +6,7 @@
  */
 
 import type { BlockTypeDef, DefinedObjects } from './exrail-block-compiler'
+import { colourToRgbArgs } from './exrail-block-compiler'
 
 export type { BlockShape, BlockParamDef, BlockTypeDef, DefinedObjects, CanvasNodeInfo, ParsedGraph, ParseResult } from './exrail-block-compiler'
 
@@ -1657,18 +1658,21 @@ const BASE_BLOCK_REGISTRY: BlockTypeDef[] = [
         id: 'NEOPIXEL',
         shape: 'stack',
         label: 'Set NeoPixel colour',
-        description: 'Sets a NEOPIXEL vpin to a given red/green/blue colour.',
-        color: '#616a6b',
-        category: 'Output',
+        description: 'Turns a NeoPixel on in a chosen colour (e.g. a NeoPixel signal in a custom colour). Use Signal red/amber/green for its normal aspects. Count sets that many pixels from the first.',
+        color: '#c0392b',
+        category: 'Signals',
         params: [
-            { name: 'vpin', label: 'Vpin', kind: 'number' },
-            { name: 'r', label: 'Red', kind: 'number' },
-            { name: 'g', label: 'Green', kind: 'number' },
-            { name: 'b', label: 'Blue', kind: 'number' },
-            { name: 'rest', label: 'Additional args (comma-separated)', kind: 'string', variadic: true },
+            // A NEOPIXEL_SIGNAL's id is its pixel's VPin, so the project's NeoPixel signals are the
+            // natural choices; NEOPIXEL(r, g, b) arguments are one colour-picker field.
+            { name: 'vpin', label: 'Pixel', kind: 'pixelRef' },
+            { name: 'colour', label: 'Colour', kind: 'colour' },
+            { name: 'count', label: 'Count', kind: 'number', optional: true, default: 1 },
         ],
-        isAvailable: () => true,
-        emit: (p) => { const rest = String(p.rest ?? '').trim(); return `NEOPIXEL(${p.vpin}, ${p.r}, ${p.g}, ${p.b}${rest ? ', ' + rest : ''})` },
+        isAvailable: (d) => d.signals.some((s) => s.type === 'NEOPIXEL'),
+        emit: (p) => {
+            const count = Number(p.count ?? 1)
+            return `NEOPIXEL(${p.vpin}, ${colourToRgbArgs(p.colour)}${count > 1 ? `, ${count}` : ''})`
+        },
         helpUrl: 'https://dcc-ex.com/mkdocs-test/products/ex-commandstation/exrail/command-list/#neopixelvpinrgbcount',
     },
 

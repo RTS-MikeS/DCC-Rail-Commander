@@ -1,6 +1,6 @@
 import { resolve } from 'aurelia'
 import { IDialogService } from '@aurelia/dialog'
-import { confirmAction } from '../../utils/confirm-action'
+import { confirmAction, withAliasNote } from '../../utils/confirm-action'
 import { ConfigEditorState } from '../../models/config-editor-state'
 import { allFolderPaths } from '../../utils/folder-tree'
 import type { SensorEntry } from '../../utils/myAutomationParser'
@@ -133,7 +133,8 @@ export class SensorsEditorCustomElement {
     async removeSensor(idx: number) {
         const entry = this.state.sensors[idx]
         if (!entry) return
-        if (!(await confirmAction(this.dialogService, `Delete "${entry.description ? `${entry.description} (${entry.id})` : `Sensor ${entry.id}`}"?`, 'Are you sure you want to remove this sensor?'))) return
+        if (!(await confirmAction(this.dialogService, `Delete "${entry.description ? `${entry.description} (${entry.id})` : `Sensor ${entry.id}`}"?`, withAliasNote('Are you sure you want to remove this sensor?', this.state.aliasRemovalNote(entry.id, 'Sensor'))))) return
+        this.state.removeAliasesOwnedBy(entry.id, 'Sensor')
         this.state.sensors = this.state.sensors.filter((_, i) => i !== idx)
         this._reindexEditMapsAfterRemoval(idx)
         this.selectedIndex = -1

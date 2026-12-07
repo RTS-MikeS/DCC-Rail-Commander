@@ -13,6 +13,8 @@ function makeEditor(sensors: { id: number; description: string }[], aliases: { n
         aliases,
         nextFreeVpin: 100,
         syncAll: vi.fn(),
+        aliasRemovalNote: vi.fn().mockReturnValue(''),
+        removeAliasesOwnedBy: vi.fn().mockReturnValue([]),
         getPrimaryAliasNameForId: vi.fn((id: number, type?: string) => {
             const match = aliases.find(a => Number(a.value) === id && (!type || a.aliasType === type))
             return match?.name ?? ''

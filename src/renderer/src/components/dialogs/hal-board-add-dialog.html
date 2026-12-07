@@ -30,6 +30,17 @@
                     </p>
                 </div>
 
+                <div class="flex flex-col gap-1.5" if.bind="board.pinCountRange">
+                    <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Pixel Count</label>
+                    <input type="number" data-field="add-pinCount" min.bind="board.pinCountRange[0]" max.bind="board.pinCountRange[1]"
+                        value.bind="pinCountText & updateTrigger:'input'"
+                        class="w-32 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors" />
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Each pixel uses one VPin, starting at the next free VPin.</p>
+                    <p if.bind="pinCountInvalid" class="text-xs text-red-500">
+                        Enter a whole number from ${board.pinCountRange[0]} to ${board.pinCountRange[1]}.
+                    </p>
+                </div>
+
                 <div class="flex flex-col gap-1.5" if.bind="canUseMux">
                     <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Behind Multiplexer</label>
                     <select data-field="add-parentMux" value.bind="parentMuxInstanceId" change.trigger="onMuxChange()"
@@ -55,7 +66,7 @@
                     class="px-4 py-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white bg-gray-900/5 dark:bg-white/5 hover:bg-gray-900/10 dark:hover:bg-white/10 rounded-lg transition-colors">
                     Cancel
                 </button>
-                <button click.trigger="ok()" disabled.bind="addressInvalid"
+                <button click.trigger="ok()" disabled.bind="!canCreate"
                     class="px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors bg-blue-600 hover:bg-blue-500 disabled:opacity-50">
                     Create
                 </button>

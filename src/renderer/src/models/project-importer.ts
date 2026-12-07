@@ -50,6 +50,7 @@ import {
     serializeAutomationsToFile,
     parseEventHandlersFromFile,
     serializeEventHandlersToFile,
+    signalId,
     type AliasEntry,
     type AliasTargetType,
     type Roster,
@@ -81,12 +82,12 @@ export interface ImportFile {
 
 /** Every role a scan of the project's actual EX-RAIL usage can assign to an alias name.
  *  `AliasTargetType` covers everything with a matching `// type: X` comment this app's alias
- *  editor understands — the rest (Block/Latch/Signal) are real, confidently-determined roles
+ *  editor understands — the rest (Block/Latch) are real, confidently-determined roles
  *  with no taggable representation, not gaps. */
-type UsageRole = AliasTargetType | 'SequenceOrRoute' | 'Block' | 'Latch' | 'Signal'
+type UsageRole = AliasTargetType | 'SequenceOrRoute' | 'Block' | 'Latch'
 
-const TAGGABLE_ROLES: ReadonlySet<UsageRole> = new Set<UsageRole>(['Roster', 'Turnout', 'Sensor', 'Route', 'Sequence', 'Automation'])
-const UNTAGGABLE_ROLES: ReadonlySet<UsageRole> = new Set<UsageRole>(['Block', 'Latch', 'Signal'])
+const TAGGABLE_ROLES: ReadonlySet<UsageRole> = new Set<UsageRole>(['Roster', 'Turnout', 'Sensor', 'Signal', 'Route', 'Sequence', 'Automation'])
+const UNTAGGABLE_ROLES: ReadonlySet<UsageRole> = new Set<UsageRole>(['Block', 'Latch'])
 
 export interface AliasReviewItem {
     name: string
@@ -226,7 +227,7 @@ const ROLE_RULES: RoleRule[] = [
     { re: /\b(?:IFRESERVE|RESERVE|FREE)\s*\(\s*([A-Za-z_]\w*)/g, role: 'Block' },
     { re: /\b(?:LATCH|UNLATCH)\s*\(\s*([A-Za-z_]\w*)/g, role: 'Latch' },
     { re: /\b(?:IFLOCO|SETLOCO|ROSTER)\s*\(\s*([A-Za-z_]\w*)/g, role: 'Roster' },
-    { re: /\b(?:IFRED|RED|GREEN|AMBER|DCC_SIGNAL|SIGNAL)\s*\(\s*([A-Za-z_]\w*)/g, role: 'Signal' },
+    { re: /\b(?:IFRED|RED|GREEN|AMBER|DCC_SIGNAL|NEOPIXEL_SIGNAL|SIGNAL)\s*\(\s*([A-Za-z_]\w*)/g, role: 'Signal' },
     { re: /\b(?:ATTIMEOUT|AT|AFTER)\s*\(\s*-?([A-Za-z_]\w*)/g, role: 'Sensor' },
 ]
 // SENDLOCO(loco, target) names a role per argument position, not per whole call.
@@ -306,7 +307,7 @@ function classifyAlias(
         return { questionable: true, reason: `Used inconsistently across more than one role: ${untaggableObserved.join(', ')}.` }
     }
     if (untaggableObserved.length === 1 && !ambiguousCallTarget) {
-        // A confident, real classification — Block/Latch/Signal just have no matching
+        // A confident, real classification — Block/Latch just have no matching
         // AliasTargetType to tag, so this is correct output, not a gap.
         return { questionable: false }
     }
@@ -342,6 +343,7 @@ const BLOCK_TERMINATOR_RE = /^\s*(?:DONE|RETURN)\s*$/
 // editing — this is no worse than that existing baseline, not a new regression. HAL is handled
 // separately below (it alone has a real ambiguity-driven skip case worth being precise about).
 const SINGLE_LINE_DECL_RE = /^\s*(?:ALIAS|ROSTER|TURNOUTL|SERVO_TURNOUT|PIN_TURNOUT|VIRTUAL_TURNOUT|TURNOUT|JMRI_SENSOR|SENSOR|DCC_SIGNAL|SIGNAL)\s*\(/
+const NEOPIXEL_SIGNAL_LINE_RE = /^\s*NEOPIXEL_SIGNAL\s*\(/
 // A hand-rolled project's own myAutomation.h is typically just `AUTOSTART` plus `#include`
 // lines wiring its other files together — the exact thing this app generates and manages
 // itself. Its #include lines aren't just unneeded after import, they're actively wrong to
@@ -403,7 +405,7 @@ function computeLeftover(originalContent: string, resolvedContent: string): stri
         if (hm) {
             const prevTrimmed = resolvedLines[li - 1]?.trim()
             if (prevTrimmed && HAL_DEVICE_COMMENT_RE.test(prevTrimmed)) continue // handled as the pair above
-            if (hasUniqueHalCandidate(hm[1], parseInt(hm[3], 10))) consumed[li] = true
+            if (hasUniqueHalCandidate(trimmed)) consumed[li] = true
         }
     }
 
@@ -423,6 +425,9 @@ function computeLeftover(originalContent: string, resolvedContent: string): stri
             continue
         }
         if (SINGLE_LINE_DECL_RE.test(resolvedLines[li])) consumed[li] = true
+        // NEOPIXEL_SIGNAL is consumed only when it actually parsed into a signal — a colour the
+        // parser can't read (e.g. an unresolved name) would otherwise be dropped with no trace.
+        else if (NEOPIXEL_SIGNAL_LINE_RE.test(resolvedLines[li]) && parseSignalsFromFile(resolvedLines[li]).length > 0) consumed[li] = true
     }
 
     return originalLines.filter((_, idx) => !consumed[idx]).join('\n').trim()
@@ -525,7 +530,7 @@ export function importExistingProject(files: readonly ImportFile[]): ImportResul
         mergeByKey('Roster', roster, rosterSeen, rosterEntries, f.name, r => r.dccAddress, conflicts)
         mergeByKey('Turnout', turnouts, turnoutSeen, turnoutEntries, f.name, t => t.id, conflicts)
         mergeByKey('Sensor', sensors, sensorSeen, sensorEntries, f.name, s => s.id, conflicts)
-        mergeByKey('Signal', signals, signalSeen, signalEntries, f.name, s => (s.type === 'DCC' ? s.id : s.red), conflicts)
+        mergeByKey('Signal', signals, signalSeen, signalEntries, f.name, signalId, conflicts)
         mergeByKey('Route', routes, routeSeen, routeEntries, f.name, r => r.id, conflicts)
         mergeByKey('Sequence', sequences, sequenceSeen, sequenceEntries, f.name, s => s.id, conflicts)
         mergeByKey('Automation', automations, automationSeen, automationEntries, f.name, a => a.id, conflicts)
@@ -554,7 +559,7 @@ export function importExistingProject(files: readonly ImportFile[]): ImportResul
 
     // Step 2 — classify every alias by usage context, combined with the value-match heuristic.
     const usageRoles = scanUsageRoles(files)
-    const objectIds: ObjectIdCollections = { roster, turnouts, sensors, routes, sequences, automations }
+    const objectIds: ObjectIdCollections = { roster, turnouts, sensors, signals, routes, sequences, automations }
     const aliasReview: AliasReviewItem[] = []
     const aliasEntries: AliasEntry[] = []
     for (const [name, occurrences] of aliasOccurrences) {

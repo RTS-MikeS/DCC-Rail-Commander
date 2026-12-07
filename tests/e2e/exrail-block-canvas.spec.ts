@@ -607,6 +607,34 @@ test.describe('EXRAIL block canvas', () => {
 
     // ── STEALTH/STEALTH_GLOBAL's code field — Monaco popup, not Blockly's inline text box ──
 
+    test('the Set NeoPixel colour block edits its colour with a swatch picker', async ({ workspacePage: page }) => {
+        await openRoutesEditor(page)
+        await page.getByTestId('editor-tab-raw').click()
+        await expect(page.locator('div.monaco-editor')).toBeVisible()
+        await setMonacoContent(page, ['ROUTE(1, "Main Route")', 'NEOPIXEL(1000, 255, 0, 0)', 'DONE'].join('\n'))
+
+        await page.getByRole('button', { name: 'Visual', exact: true }).click()
+        await page.locator('routes-editor nav[aria-label="Routes"] a').first().click()
+        await expect(page.locator('.blocklySvg').first()).toBeVisible({ timeout: 10_000 })
+        await enterEditMode(page)
+        await setHatAlias(page, 'MAIN_ROUTE')
+
+        // The three r, g, b args are one swatch on the block, painted in the parsed colour.
+        const swatch = page.locator('.exrailColourSwatch')
+        await expect(swatch).toHaveCount(1)
+        expect(await swatch.evaluate((el) => (el as SVGElement).style.fill)).toBe('rgb(255, 0, 0)')
+
+        await swatch.click()
+        const picker = page.getByTestId('block-colour-picker')
+        await expect(picker).toBeVisible()
+        await picker.locator('.e-tile[title="Amber"]').click()
+
+        // Picking a preset tile closes the popup and recompiles the line.
+        await expect(picker).toHaveCount(0)
+        await expect.poll(() => getOutputPaneText(page)).toContain('NEOPIXEL(1000, 255, 100, 0)')
+        expect(await swatch.evaluate((el) => (el as SVGElement).style.fill)).toBe('rgb(255, 100, 0)')
+    })
+
     test.describe('STEALTH code field (Monaco popup editor)', () => {
         async function openStealthEditor(page: import('@playwright/test').Page) {
             await openRoutesEditor(page)

@@ -9,7 +9,7 @@
  */
 import { getHalBoard } from '../config/hal-boards'
 import type { HalBoardDefinition } from '../config/hal-boards'
-import type { HalDeviceInstance } from '../config/hal-devices'
+import { devicePinCount, type HalDeviceInstance } from '../config/hal-devices'
 
 export const DIRECT_PIN_SOURCE = 'direct'
 
@@ -36,7 +36,7 @@ export interface VpinSourceChannel {
 export function getBoardSources(halDevices: HalDeviceInstance[], role?: HalBoardDefinition['pinRole']): HalDeviceInstance[] {
     return halDevices.filter(d => {
         const board = getHalBoard(d.boardId)
-        if (!board || board.pinCount <= 0 || d.vpinStart == null) return false
+        if (!board || devicePinCount(d) <= 0 || d.vpinStart == null) return false
         if (role && board.pinRole !== role) return false
         return true
     })
@@ -47,7 +47,7 @@ export function deriveSourceAndChannel(value: number, boardSources: HalDeviceIns
     for (const d of boardSources) {
         const board = getHalBoard(d.boardId)
         if (!board || d.vpinStart == null) continue
-        if (value >= d.vpinStart && value < d.vpinStart + board.pinCount) {
+        if (value >= d.vpinStart && value < d.vpinStart + devicePinCount(d)) {
             return { source: d.instanceId, channel: value - d.vpinStart + 1 }
         }
     }
@@ -76,7 +76,6 @@ export function getAvailableChannelOptions(source: string, boardSources: HalDevi
 /** 1-based channel numbers (1..pinCount) for the selected board source — matches the physical silkscreen numbering. */
 export function getChannelOptions(source: string, boardSources: HalDeviceInstance[]): number[] {
     const d = boardSources.find(x => x.instanceId === source)
-    const board = d ? getHalBoard(d.boardId) : undefined
-    const count = board?.pinCount ?? 0
+    const count = d ? devicePinCount(d) : 0
     return Array.from({ length: count }, (_, i) => i + 1)
 }

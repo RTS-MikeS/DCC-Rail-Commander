@@ -11,7 +11,7 @@
 
 import type { ExrailCompletionData } from '../../utils/exrail-completions'
 import type { AliasTargetType, SignalEntry } from '../../utils/myAutomationParser'
-import { parseAliasNumericValue } from '../../utils/myAutomationParser'
+import { parseAliasNumericValue, signalId } from '../../utils/myAutomationParser'
 
 // ── Block type registry shapes ────────────────────────────────────────────
 
@@ -24,7 +24,13 @@ export type BlockParamKind =
     | 'rosterRef'
     | 'routeOrSequenceRef'
     | 'trackRef'
+    /** A NeoPixel pixel VPin — offered as the project's NeoPixel signals (a NEOPIXEL_SIGNAL's id
+     *  is its pixel's VPin). Like every ref kind, an unlisted value is kept, not discarded. */
+    | 'pixelRef'
     | 'number'
+    /** An RGB colour that spans THREE consecutive EXRAIL arguments (`r, g, b`, each 0-255) but is
+     *  one field on the block — a colour picker. Its value is `#rrggbb`. See parseArgsForParams. */
+    | 'colour'
     | 'string'
     /** Same runtime shape as 'string' (parsed/emitted identically — see parseArgsForParams'
      *  variadic tail, which never branches on kind) — exists purely so fieldJsonFor() can give
@@ -155,10 +161,13 @@ export function definedTracksFor(hasStackedMotorShield: boolean): RefOption[] {
     return tracks
 }
 
-/** Which AliasEntry.aliasType(s) an object reference kind is addressable by — signalRef has none (not a valid AliasTargetType). */
+/** Which AliasEntry.aliasType(s) an object reference kind is addressable by. pixelRef aliases are
+ *  further narrowed to NeoPixel signals in optionsForRefKind(). */
 const ALIAS_TARGETS_FOR_KIND: Partial<Record<BlockParamKind, AliasTargetType[]>> = {
     turnoutRef: ['Turnout'],
     sensorRef: ['Sensor'],
+    signalRef: ['Signal'],
+    pixelRef: ['Signal'],
     rosterRef: ['Roster'],
     routeOrSequenceRef: ['Route', 'Sequence'],
 }
@@ -199,12 +208,17 @@ export function optionsForRefKind(
             break
         case 'signalRef':
             options = defined.signals.map((s) => {
-                const id = s.type === 'DCC' ? s.id : s.red
+                const id = signalId(s)
                 return { value: id, label: s.description ? `${s.description} (${id})` : `Signal ${id}` }
             })
             break
         case 'trackRef':
             options = defined.tracks ?? []
+            break
+        case 'pixelRef':
+            options = defined.signals.flatMap((s) => s.type === 'NEOPIXEL'
+                ? [{ value: s.id, label: s.description ? `${s.description} (${s.id})` : `NeoPixel signal ${s.id}` }]
+                : [])
             break
         default:
             return []
@@ -212,7 +226,12 @@ export function optionsForRefKind(
 
     const aliasTargets = ALIAS_TARGETS_FOR_KIND[kind]
     if (aliasTargets) {
-        const relevantAliases = defined.aliases.filter((a) => !a.aliasType || aliasTargets.includes(a.aliasType))
+        let relevantAliases = defined.aliases.filter((a) => !a.aliasType || aliasTargets.includes(a.aliasType))
+        if (kind === 'pixelRef') {
+            // Only aliases naming one of the listed pixels — a pin/DCC signal's alias isn't a pixel.
+            const pixelIds = new Set(options.map((o) => o.value))
+            relevantAliases = relevantAliases.filter((a) => pixelIds.has(parseAliasNumericValue(a.value) ?? NaN))
+        }
         const aliasedIds = new Set(
             relevantAliases.map((a) => parseAliasNumericValue(a.value)).filter((id): id is number => id !== null),
         )
@@ -387,7 +406,27 @@ function stripQuotes(value: string): string {
 }
 
 /** Every param kind that refers to another object by numeric ID *or* an ALIAS(name) identifier. */
-export const REF_KINDS = new Set<BlockParamKind>(['turnoutRef', 'sensorRef', 'signalRef', 'rosterRef', 'routeOrSequenceRef', 'trackRef'])
+export const REF_KINDS = new Set<BlockParamKind>(['turnoutRef', 'sensorRef', 'signalRef', 'rosterRef', 'routeOrSequenceRef', 'trackRef', 'pixelRef'])
+
+/** How many EXRAIL arguments one param occupies — a 'colour' is three (r, g, b), everything else one. */
+export function argWidth(p: BlockParamDef): number {
+    return p.kind === 'colour' ? 3 : 1
+}
+
+/** `#rrggbb` from three EXRAIL argument strings, or null unless each is an integer 0-255. */
+export function rgbArgsToColour(args: string[]): string | null {
+    if (args.length !== 3 || !args.every(a => /^\d+$/.test(a.trim()))) return null
+    const n = args.map(a => parseInt(a, 10))
+    if (n.some(v => v > 255)) return null
+    return '#' + n.map(v => v.toString(16).padStart(2, '0')).join('')
+}
+
+/** `r, g, b` (decimal) for a `#rrggbb` colour value — what a 'colour' param emits. Black when malformed. */
+export function colourToRgbArgs(value: string | number | undefined): string {
+    const m = /^#?([0-9a-fA-F]{6})/.exec(String(value ?? ''))
+    const c = m ? parseInt(m[1], 16) : 0
+    return `${(c >> 16) & 0xff}, ${(c >> 8) & 0xff}, ${c & 0xff}`
+}
 
 /** A ref arg is either a raw numeric ID or an ALIAS(name) identifier — e.g. THROW(mysidingpoint). Number()-coercing the latter produces NaN. */
 export function isPlainInt(s: string): boolean {
@@ -414,12 +453,14 @@ export function parseArgsForParams(
     // Optional params (see BlockParamDef.optional) are only meaningful trailing — count how many
     // consecutive params at the end are marked optional to get the true minimum arg count (e.g.
     // AFTER(vpin, timer...) needs only `vpin`; DCC-EX defaults `timer` to 500 when omitted).
+    // Counted in EXRAIL arguments, not params — a 'colour' param spans three (see argWidth).
+    const widthOf = (ps: BlockParamDef[]): number => ps.reduce((n, p) => n + argWidth(p), 0)
     let requiredCount = params.length
     if (!isVariadic) {
         while (requiredCount > 0 && params[requiredCount - 1].optional === true) requiredCount--
     }
-    const minArgs = isVariadic ? params.length - 1 : requiredCount
-    const maxArgs = isVariadic ? Infinity : params.length
+    const minArgs = isVariadic ? widthOf(params.slice(0, -1)) : widthOf(params.slice(0, requiredCount))
+    const maxArgs = isVariadic ? Infinity : widthOf(params)
     if (argValues.length < minArgs || argValues.length > maxArgs) {
         const expected = isVariadic
             ? `at least ${minArgs}`
@@ -428,8 +469,18 @@ export function parseArgsForParams(
     }
 
     const values: Record<string, string | number> = {}
-    params.forEach((p, i) => {
-        if (isVariadic && i === params.length - 1) {
+    let colourError: string | null = null
+    let argIdx = 0
+    params.forEach((p, pi) => {
+        const i = argIdx
+        argIdx += argWidth(p)
+        if (p.kind === 'colour') {
+            const colour = rgbArgsToColour(argValues.slice(i, i + 3))
+            if (colour === null) colourError = `"${commandName}" needs its ${p.label.toLowerCase()} as three numbers 0-255 (red, green, blue).`
+            values[p.name] = colour ?? '#000000'
+            return
+        }
+        if (isVariadic && pi === params.length - 1) {
             // The variadic tail is stored verbatim (rejoined, not re-parsed) — it may itself
             // contain a mix of quoted strings and bare numbers/refs (e.g. IFLOCO("Thomas",
             // 6211)), which no single BlockParamKind coercion could handle correctly.
@@ -452,6 +503,7 @@ export function parseArgsForParams(
             values[p.name] = Number(value)
         }
     })
+    if (colourError) return { ok: false, reason: colourError }
     return { ok: true, values }
 }
 

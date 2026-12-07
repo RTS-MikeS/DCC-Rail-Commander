@@ -9,6 +9,7 @@ const TYPE_OPTIONS: { text: string; value: AliasTargetType }[] = [
     { text: 'Roster', value: 'Roster' },
     { text: 'Turnout', value: 'Turnout' },
     { text: 'Sensor', value: 'Sensor' },
+    { text: 'Signal', value: 'Signal' },
     { text: 'Route', value: 'Route' },
     { text: 'Sequence', value: 'Sequence' },
     { text: 'Automation', value: 'Automation' },

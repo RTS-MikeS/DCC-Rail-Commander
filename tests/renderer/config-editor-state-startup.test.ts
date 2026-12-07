@@ -4,6 +4,7 @@ import {
     ConfigEditorState,
     MANAGED_TRACK_MANAGER_TAG,
     MANAGED_TURNOUT_DEFAULTS_TAG,
+    MANAGED_SIGNAL_DEFAULTS_TAG,
 } from '../../src/renderer/src/models/config-editor-state'
 
 function trackManagerBlock(body: string): string {
@@ -45,10 +46,12 @@ function makeState(configFiles: Array<{ name: string; content: string }>) {
         generatedHalDevicesContent: '',
         preservedAutomationContent: '',
         _syncGeneratedTurnoutDefaultsContent: vi.fn(),
+        getPrimaryAliasNameForId: ConfigEditorState.prototype.getPrimaryAliasNameForId,
         isCustomFile: ConfigEditorState.prototype.isCustomFile,
         _snapshotFiles: (ConfigEditorState.prototype as any)._snapshotFiles,
         reconcileChanges: ConfigEditorState.prototype.reconcileChanges,
     }
+    Object.defineProperty(state, 'generatedSignalDefaultsContent', Object.getOwnPropertyDescriptor(ConfigEditorState.prototype, 'generatedSignalDefaultsContent')!)
     Object.defineProperty(state, 'startupPreview', Object.getOwnPropertyDescriptor(ConfigEditorState.prototype, 'startupPreview')!)
     Object.defineProperty(state, 'automationPreview', Object.getOwnPropertyDescriptor(ConfigEditorState.prototype, 'automationPreview')!)
     Object.defineProperty(state, 'automationsRaw', Object.getOwnPropertyDescriptor(ConfigEditorState.prototype, 'automationsRaw')!)
@@ -244,6 +247,7 @@ describe('ConfigEditorState — myStartup.h', () => {
 
     it('syncTrackManager() targets myStartup.h, not myAutomation.h', () => {
         const state = {
+            signals: [],
             installerState: {
                 configFiles: [
                     { name: 'myAutomation.h', content: 'preexisting' },
@@ -256,6 +260,7 @@ describe('ConfigEditorState — myStartup.h', () => {
             reconcileChanges: ConfigEditorState.prototype.reconcileChanges,
             _snapshotFiles: (ConfigEditorState.prototype as any)._snapshotFiles,
         }
+        Object.defineProperty(state, 'generatedSignalDefaultsContent', Object.getOwnPropertyDescriptor(ConfigEditorState.prototype, 'generatedSignalDefaultsContent')!)
         Object.defineProperty(state, 'startupPreview', Object.getOwnPropertyDescriptor(ConfigEditorState.prototype, 'startupPreview')!)
 
         ConfigEditorState.prototype.syncTrackManager.call(state as any, TRACK_MANAGER_BODY)
@@ -282,6 +287,7 @@ describe('ConfigEditorState — myStartup.h', () => {
         // clear the THROW() line, since the stale re-derivation would keep
         // resurrecting it from the myStartup.h content written just before.
         const state = {
+            signals: [],
             installerState: { configFiles: [] as Array<{ name: string; content: string }> },
             roster: [],
             turnouts: [],
@@ -294,6 +300,7 @@ describe('ConfigEditorState — myStartup.h', () => {
             reconcileChanges: ConfigEditorState.prototype.reconcileChanges,
             _snapshotFiles: (ConfigEditorState.prototype as any)._snapshotFiles,
         }
+        Object.defineProperty(state, 'generatedSignalDefaultsContent', Object.getOwnPropertyDescriptor(ConfigEditorState.prototype, 'generatedSignalDefaultsContent')!)
         Object.defineProperty(state, 'startupPreview', Object.getOwnPropertyDescriptor(ConfigEditorState.prototype, 'startupPreview')!)
 
         // 1) Turnout set to THROWN: _syncGeneratedTurnoutDefaultsContent() sets the
@@ -356,5 +363,84 @@ describe('ConfigEditorState — myStartup.h', () => {
             expect.objectContaining({ id: 5, defaultState: 'THROWN' }),
             expect.objectContaining({ id: 6, defaultState: 'CLOSED' }),
         ])
+    })
+
+    describe('NeoPixel signal initial aspect (signal-defaults AUTOSTART block)', () => {
+        const NEO = 'NEOPIXEL_SIGNAL(1000, 0xFF0000, 0xFF6400, 0x00FF00)\nNEOPIXEL_SIGNAL(1001, 0xFF0000, 0xFF6400, 0x00FF00)\nSIGNAL(22, 23, 24)'
+        const colours = { redColour: 0xff0000, amberColour: 0xff6400, greenColour: 0x00ff00 }
+
+        it('generates one AUTOSTART block forcing each NeoPixel signal that has an initial aspect', () => {
+            const state = makeState([])
+            ;(state as any).signals = [
+                { type: 'NEOPIXEL', id: 1000, ...colours, initialState: 'RED' },
+                { type: 'NEOPIXEL', id: 1001, ...colours },
+                { type: 'NEOPIXEL', id: 1002, ...colours, initialState: 'GREEN' },
+                { type: 'NEOPIXEL', id: 1003, ...colours, initialState: 'CUSTOM', customColour: 0xffc800 },
+                { type: 'PIN', red: 22, amber: 23, green: 24 },
+            ]
+            const preview = (state as any).startupPreview as string
+            expect(preview.split(MANAGED_SIGNAL_DEFAULTS_TAG)).toHaveLength(3) // open + close tag
+            expect(preview).toContain('AUTOSTART\n  RED(1000)\n  GREEN(1002)\n  NEOPIXEL(1003, 255, 200, 0)\nDONE')
+            expect(preview).not.toContain('(1001)')
+        })
+
+        it('emits no block when no signal has an initial aspect', () => {
+            const state = makeState([])
+            ;(state as any).signals = [{ type: 'NEOPIXEL', id: 1000, ...colours }]
+            expect((state as any).generatedSignalDefaultsContent).toBe('')
+            expect((state as any).startupPreview).not.toContain(MANAGED_SIGNAL_DEFAULTS_TAG)
+        })
+
+        it("restores each NeoPixel signal's initial aspect from myStartup.h on load", () => {
+            const startup = [MANAGED_SIGNAL_DEFAULTS_TAG, '// This signal-defaults block is managed by DCC-Rail-Commander.',
+                'AUTOSTART', '  AMBER(1001)', '  NEOPIXEL(1000, 255, 200, 0)', '  RED(22)', 'DONE', MANAGED_SIGNAL_DEFAULTS_TAG].join('\n')
+            const state = makeState([
+                { name: 'config.h', content: '// empty\n' },
+                { name: 'mySignals.h', content: NEO },
+                { name: 'myStartup.h', content: startup },
+            ])
+
+            ConfigEditorState.prototype.loadFromInstallerState.call(state as any)
+
+            const signals = (state as any).signals
+            expect(signals.find((s: any) => s.id === 1001).initialState).toBe('AMBER')
+            expect(signals.find((s: any) => s.id === 1000)).toMatchObject({ initialState: 'CUSTOM', customColour: 0xffc800 })
+            // Only NeoPixel signals carry an initial aspect — a pin signal's RED(22) is ignored.
+            expect(signals.find((s: any) => s.type === 'PIN').initialState).toBeUndefined()
+        })
+
+        it('a raw mySignals.h re-parse keeps initial aspects (the file has no field for them)', () => {
+            const state = makeState([])
+            ;(state as any).signals = [
+                { type: 'NEOPIXEL', id: 1000, ...colours, initialState: 'GREEN' },
+                { type: 'NEOPIXEL', id: 1001, ...colours, initialState: 'CUSTOM', customColour: 0x0000ff },
+            ]
+            ;(state as any)._syncToInstallerState = vi.fn()
+            ConfigEditorState.prototype.setSignalsFromRaw.call(state as any, NEO)
+            const byId = (id: number) => (state as any).signals.find((s: any) => s.type === 'NEOPIXEL' && s.id === id)
+            expect(byId(1000).initialState).toBe('GREEN')
+            expect(byId(1000).customColour).toBeUndefined()
+            expect(byId(1001)).toMatchObject({ initialState: 'CUSTOM', customColour: 0x0000ff })
+        })
+
+        it('names an aliased signal by its alias, and reads the alias back on load', () => {
+            const state = makeState([])
+            ;(state as any).aliases = [{ name: 'HOME_SIG', value: '1000', aliasType: 'Signal' }]
+            ;(state as any).signals = [{ type: 'NEOPIXEL', id: 1000, ...colours, initialState: 'AMBER' }]
+            expect((state as any).generatedSignalDefaultsContent).toBe('AUTOSTART\n  AMBER(HOME_SIG)\nDONE')
+
+            const startup = [MANAGED_SIGNAL_DEFAULTS_TAG, 'AUTOSTART', '  GREEN(HOME_SIG)', 'DONE', MANAGED_SIGNAL_DEFAULTS_TAG].join('\n')
+            const loaded = makeState([
+                { name: 'config.h', content: '// empty\n' },
+                { name: 'myAliases.h', content: 'ALIAS(HOME_SIG, 1000) // type: Signal\n' },
+                { name: 'mySignals.h', content: NEO },
+                { name: 'myStartup.h', content: startup },
+            ])
+            // Loading myAliases.h needs the alias-normalising helpers too — borrow the real prototype for them.
+            Object.setPrototypeOf(loaded, ConfigEditorState.prototype)
+            ConfigEditorState.prototype.loadFromInstallerState.call(loaded as any)
+            expect((loaded as any).aliases).toEqual([expect.objectContaining({ name: 'HOME_SIG', aliasType: 'Signal' })])
+            expect((loaded as any).signals.find((s: any) => s.id === 1000).initialState).toBe('GREEN')
+        })
     })
 })

@@ -7,14 +7,14 @@ import type {
 import {
     inferAliasTypes,
     parseAliasNumericValue,
+    signalId,
 } from './myAutomationParser'
 import { BLOCK_REGISTRY } from '../components/visual-editors/exrail-block-registry'
 import type { BlockParamKind, RefOption } from '../components/visual-editors/exrail-block-compiler'
 
 export interface ExrailCompletionData extends ObjectIdCollections {
     aliases: AliasEntry[]
-    /** Only Roster/Turnout/Sensor/Route/Sequence/Automation can be an ALIAS target (see AliasTargetType) — signals and tracks have no alias mechanism, so they're plain live-object lists here, not part of ObjectIdCollections. */
-    signals?: SignalEntry[]
+    /** Tracks have no alias mechanism, so they're a plain live-object list here, not part of ObjectIdCollections. */
     tracks?: RefOption[]
 }
 
@@ -35,11 +35,11 @@ export interface ExrailSymbolSuggestion {
 const EXRAIL_FILENAMES = new Set(['myAutomation.h', 'myStartup.h', 'myRoutes.h', 'mySequences.h', 'myEvents.h'])
 
 /**
- * A command argument can reference a live configured object of one of these kinds. Signal/Track
- * aren't `AliasTargetType`s (no alias mechanism covers them — see ExrailCompletionData above), so
- * this is its own, slightly wider union used only for completion/validation purposes.
+ * A command argument can reference a live configured object of one of these kinds. Track isn't an
+ * `AliasTargetType` (no alias mechanism covers it — see ExrailCompletionData above), so this is
+ * its own, slightly wider union used only for completion/validation purposes.
  */
-export type ExrailRefKind = AliasTargetType | 'Signal' | 'Track'
+export type ExrailRefKind = AliasTargetType | 'Track'
 
 const REF_PARAM_KIND_TO_REF_KINDS: Partial<Record<BlockParamKind, ExrailRefKind[]>> = {
     turnoutRef: ['Turnout'],
@@ -141,9 +141,9 @@ function getObjectSuggestionsForType(type: ExrailRefKind, data: ExrailCompletion
         case 'Signal':
             // A PIN signal has no id of its own — RED(...)/AMBER(...)/GREEN(...) address it by
             // its red pin, matching exrail-block-compiler.ts's optionsForRefKind() convention. A
-            // DCC_SIGNAL has a real id, used the same way.
+            // DCC_SIGNAL / NEOPIXEL_SIGNAL has a real id (for NEOPIXEL_SIGNAL, its pixel's VPin), used the same way.
             return (data.signals ?? []).map(entry => {
-                const id = entry.type === 'DCC' ? entry.id : entry.red
+                const id = signalId(entry)
                 return {
                     label: String(id),
                     insertText: String(id),
@@ -265,9 +265,9 @@ export function buildExrailSymbolSuggestions(
     const targetTypes = getTargetTypes(context.command, context.argumentIndex)
     if (targetTypes.length === 0) return []
 
-    // Signal/Track have no ALIAS mechanism (see ExrailCompletionData's doc comment) — only the
+    // Track has no ALIAS mechanism (see ExrailCompletionData's doc comment) — only the
     // alias-eligible subset goes through getAliasSuggestions().
-    const aliasEligibleTypes = targetTypes.filter((t): t is AliasTargetType => t !== 'Signal' && t !== 'Track')
+    const aliasEligibleTypes = targetTypes.filter((t): t is AliasTargetType => t !== 'Track')
 
     const suggestions = [
         ...getAliasSuggestions(aliasEligibleTypes, data),

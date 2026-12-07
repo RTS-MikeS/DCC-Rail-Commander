@@ -31,6 +31,9 @@ import { BLOCK_REGISTRY } from './exrail-block-registry'
 import { optionsForRefKind, REF_KINDS } from './exrail-block-compiler'
 import type { BlockParamDef, BlockParamKind, BlockTypeDef, DefinedObjects } from './exrail-block-compiler'
 import { MAX_SEQUENCE_ID, MIN_SEQUENCE_ID, parseAliasNumericValue, validateAliasName } from '../../utils/myAutomationParser'
+import type { ColorPicker } from '@syncfusion/ej2-inputs'
+import { createNeopixelColourPicker } from '../neopixel-colour-picker-factory'
+import { colourToCss, cssToColour, presetName } from '../../config/neopixel-colours'
 
 // ── Live "defined objects" per workspace ────────────────────────────────────
 // Ref-kind dropdown fields need the project's current turnouts/sensors/etc. at
@@ -472,6 +475,100 @@ class ExrailCodeField extends Blockly.FieldTextInput {
     }
 }
 
+/**
+ * Field for a 'colour' param (e.g. NEOPIXEL's r, g, b): a colour swatch on the block face that
+ * opens the same Syncfusion NeoPixel palette as the signals editor (presets + full picker) inside
+ * Blockly's DropDownDiv. Value is `#rrggbb`. Blockly 11+ dropped its own colour field from core,
+ * and SF is CSP-safe here (no templates), so this replaces it. Picking a palette tile commits and
+ * closes; dragging in the full picker updates live and closes on outside click / Escape.
+ */
+class ExrailColourField extends Blockly.Field<string | undefined> {
+    override SERIALIZABLE = true
+    private static readonly WIDTH = 28
+    private static readonly HEIGHT = 18
+    private picker: ColorPicker | null = null
+
+    constructor(value?: string) {
+        super(normaliseColour(value) ?? '#ff0000')
+    }
+
+    protected override doClassValidation_(newValue?: string): string | null {
+        return normaliseColour(newValue)
+    }
+
+    override initView(): void {
+        this.createBorderRect_()
+        if (this.borderRect_) {
+            this.borderRect_.style.fillOpacity = '1'
+            this.borderRect_.setAttribute('stroke', '#ffffff')
+            this.borderRect_.classList.add('exrailColourSwatch')
+        }
+        this.applySwatch()
+    }
+
+    protected override updateSize_(): void {
+        this.size_.width = ExrailColourField.WIDTH
+        this.size_.height = ExrailColourField.HEIGHT
+        this.positionBorderRect_()
+    }
+
+    protected override doValueUpdate_(newValue: string | undefined): void {
+        super.doValueUpdate_(newValue)
+        this.applySwatch()
+    }
+
+    private applySwatch(): void {
+        if (this.borderRect_) this.borderRect_.style.fill = this.getValue() ?? '#000000'
+    }
+
+    /** Preset name ("Amber") or #rrggbb — used for Blockly's text/accessibility summary of the block. */
+    protected override getText_(): string | null {
+        const colour = cssToColour(this.getValue() ?? '')
+        return colour === null ? null : presetName(colour) ?? colourToCss(colour)
+    }
+
+    protected override showEditor_(): void {
+        const container = document.createElement('div')
+        container.dataset.testid = 'block-colour-picker'
+        // Keep typing in the picker's hex box from reaching Blockly's workspace shortcuts
+        // (Backspace/Delete would delete the selected block) — same as ExrailCodeField.
+        container.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { Blockly.DropDownDiv.hideIfOwner(this); return }
+            e.stopPropagation()
+        })
+        container.addEventListener('keyup', (e) => e.stopPropagation())
+        const input = document.createElement('input')
+        container.appendChild(input)
+        const contentDiv = Blockly.DropDownDiv.getContentDiv()
+        contentDiv.appendChild(container)
+
+        this.picker = createNeopixelColourPicker(input, cssToColour(this.getValue() ?? '') ?? 0, {
+            inline: true,
+            onChange: (colour, fromTile) => {
+                this.setValue(colourToCss(colour))
+                if (fromTile) Blockly.DropDownDiv.hideIfOwner(this)
+            },
+        })
+        Blockly.DropDownDiv.showPositionedByField(this, () => this.disposePicker())
+    }
+
+    private disposePicker(): void {
+        const picker = this.picker
+        this.picker = null
+        try { picker?.destroy() } catch { /* already torn down */ }
+    }
+
+    static override fromJson(options: Record<string, unknown>): ExrailColourField {
+        return new ExrailColourField(typeof options.colour === 'string' ? options.colour : undefined)
+    }
+}
+
+/** `#rrggbb` (lowercase) for any `#rrggbb[aa]` / `rrggbb` string, else null. */
+function normaliseColour(value: string | undefined | null): string | null {
+    const colour = cssToColour(value ?? '')
+    return colour === null ? null : colourToCss(colour)
+}
+
 /** See the "connection checks" note atop this file's own doc comment. */
 const EXRAIL_BODY_CHECK = 'ExrailBody'
 const EXRAIL_TRIGGER_CHECK = 'ExrailTrigger'
@@ -480,6 +577,7 @@ const EXRAIL_REF_FIELD_TYPE = 'field_exrail_ref'
 const EXRAIL_ID_FIELD_TYPE = 'field_exrail_id'
 const EXRAIL_ALIAS_FIELD_TYPE = 'field_exrail_alias'
 const EXRAIL_CODE_FIELD_TYPE = 'field_exrail_code'
+const EXRAIL_COLOUR_FIELD_TYPE = 'field_exrail_colour'
 
 function fieldJsonFor(param: BlockParamDef): Record<string, unknown> {
     if (REF_KINDS.has(param.kind)) {
@@ -490,6 +588,9 @@ function fieldJsonFor(param: BlockParamDef): Record<string, unknown> {
     }
     if (param.kind === 'code') {
         return { type: EXRAIL_CODE_FIELD_TYPE, name: param.name, text: '' }
+    }
+    if (param.kind === 'colour') {
+        return { type: EXRAIL_COLOUR_FIELD_TYPE, name: param.name, colour: typeof param.default === 'string' ? param.default : '#ff0000' }
     }
     return { type: 'field_input', name: param.name, text: '' }
 }
@@ -579,5 +680,6 @@ export function registerExrailBlocks(): void {
     Blockly.fieldRegistry.register(EXRAIL_ID_FIELD_TYPE, ExrailIdField)
     Blockly.fieldRegistry.register(EXRAIL_ALIAS_FIELD_TYPE, ExrailAliasField)
     Blockly.fieldRegistry.register(EXRAIL_CODE_FIELD_TYPE, ExrailCodeField)
+    Blockly.fieldRegistry.register(EXRAIL_COLOUR_FIELD_TYPE, ExrailColourField)
     Blockly.defineBlocksWithJsonArray(BLOCK_REGISTRY.map(jsonFor))
 }

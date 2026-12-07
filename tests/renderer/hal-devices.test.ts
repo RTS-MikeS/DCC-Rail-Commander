@@ -7,8 +7,11 @@ import {
     countDistinctVpins,
     findNextFreeVpin,
     findVpinConflicts,
+    devicePinCount,
+    hasUniqueHalCandidate,
     type HalDeviceInstance,
 } from '../../src/renderer/src/config/hal-devices'
+import { getChannelOptions, deriveSourceAndChannel } from '../../src/renderer/src/utils/vpin-picker-logic'
 import type { Turnout, SensorEntry, SignalEntry } from '../../src/renderer/src/utils/myAutomationParser'
 
 function device(overrides: Partial<HalDeviceInstance> = {}): HalDeviceInstance {
@@ -349,5 +352,58 @@ describe('parseHalDevicesFromAutomation — deterministic instance ids', () => {
         const secondChild = second.find(d => d.boardId === 'rt_dcd_16')!
 
         expect(secondChild.parentMuxInstanceId).toBe(firstChild.parentMuxInstanceId)
+    })
+})
+
+describe('NeoPixel driver (variable pixel count)', () => {
+    const neo = (overrides: Partial<HalDeviceInstance> = {}): HalDeviceInstance =>
+        device({ instanceId: 'hal-neo', boardId: 'neopixel', label: 'Platform lights', address: 0x60, vpinStart: 1000, pinCount: 20, ...overrides })
+
+    it('emits HAL(NeoPixel, vpin, count, mode, address) using the instance pixel count', () => {
+        const d = neo()
+        expect(generateHalDeviceLine(d, [d])).toBe(
+            '// HAL(board=neopixel, label="Platform lights")\nHAL(NeoPixel, 1000, 20, NEO_GRB, 0x60)',
+        )
+    })
+
+    it('keeps a non-default pixel mode and the full 512-pixel range', () => {
+        const d = neo({ pinCount: 512, pixelMode: 'NEO_RGB', address: 0x61 })
+        expect(generateHalDeviceLine(d, [d])).toContain('HAL(NeoPixel, 1000, 512, NEO_RGB, 0x61)')
+    })
+
+    it('round-trips label, address, pixel count and mode', () => {
+        const d = neo({ pinCount: 37, pixelMode: 'NEO_RGBW', address: 0x62 })
+        const [parsed] = parseHalDevicesFromAutomation(generateHalDevicesBlock([d]))
+        expect(parsed).toMatchObject({ boardId: 'neopixel', label: 'Platform lights', address: 0x62, vpinStart: 1000, pinCount: 37, pixelMode: 'NEO_RGBW' })
+        expect(devicePinCount(parsed)).toBe(37)
+    })
+
+    it('parses the documented short form HAL(NeoPixel,1000,20) with default address', () => {
+        const [parsed] = parseHalDevicesFromAutomation('HAL(NeoPixel,1000,20)')
+        expect(parsed).toMatchObject({ boardId: 'neopixel', address: 0x60, vpinStart: 1000, pinCount: 20, isDefaultLabel: true })
+        expect(hasUniqueHalCandidate('HAL(NeoPixel,1000,20)')).toBe(true)
+        expect(hasUniqueHalCandidate('HAL(NeoPixel,1020,20,NEO_GRB,0x61)')).toBe(true)
+    })
+
+    it('rejects out-of-range pixel counts and a bare address without a mode', () => {
+        expect(hasUniqueHalCandidate('HAL(NeoPixel,1000,513,NEO_GRB,0x60)')).toBe(false)
+        expect(hasUniqueHalCandidate('HAL(NeoPixel,1000,0)')).toBe(false)
+        expect(hasUniqueHalCandidate('HAL(NeoPixel,1000,20,0x61)')).toBe(false)
+    })
+
+    it('does not let fixed-size boards omit the address or take a mode', () => {
+        expect(hasUniqueHalCandidate('HAL(PCA9685, 100, 16)')).toBe(false)
+        expect(hasUniqueHalCandidate('HAL(PCA9685, 100, 16, NEO_GRB, 0x40)')).toBe(false)
+        expect(hasUniqueHalCandidate('HAL(PCA9685, 100, 16, 0x40)')).toBe(true)
+        expect(parseHalDevicesFromAutomation('HAL(PCA9685, 100, 16)')).toEqual([])
+    })
+
+    it('allocates and exposes one VPin per pixel', () => {
+        const d = neo({ pinCount: 30 })
+        const [alloc] = computeVpinAllocations([], [], [], [d])
+        expect(alloc).toMatchObject({ start: 1000, count: 30, kind: 'device' })
+        expect(findNextFreeVpin([alloc], 1000)).toBe(1030)
+        expect(getChannelOptions('hal-neo', [d])).toHaveLength(30)
+        expect(deriveSourceAndChannel(1029, [d])).toEqual({ source: 'hal-neo', channel: 30 })
     })
 })

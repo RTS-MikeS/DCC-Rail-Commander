@@ -47,6 +47,8 @@ function create<T extends object>(proto: object, fields: Record<string, unknown>
 const stubState = (extra: Record<string, unknown>) => ({
     syncAll: vi.fn(),
     getPrimaryAliasNameForId: vi.fn().mockReturnValue(''),
+    aliasRemovalNote: vi.fn().mockReturnValue(''),
+    removeAliasesOwnedBy: vi.fn().mockReturnValue([]),
     ...extra,
 })
 
@@ -70,7 +72,7 @@ const cases: RemovalCase[] = [
                     { type: 'DCC', id: 2, addr: 11, subAddr: 0 },
                 ],
             })
-            const editor = create<SignalsEditorCustomElement>(SignalsEditorCustomElement.prototype, { state, dialogService })
+            const editor = create<SignalsEditorCustomElement>(SignalsEditorCustomElement.prototype, { state, dialogService, _rowBeforeEdit: new Map() })
             return { remove: () => editor.removeSignal(0), count: () => state.signals.length }
         },
     },

@@ -32,6 +32,11 @@ describe('getBoardSources', () => {
         expect(getBoardSources([boardA, boardB], 'sensor')).toEqual([boardA])
     })
 
+    it("the 'light' role (signal pins) offers only NeoPixel drivers", () => {
+        const neo: HalDeviceInstance = { instanceId: 'hal-n', boardId: 'neopixel', label: 'Signal pixels', address: 0x60, vpinStart: 1000, pinCount: 8 }
+        expect(getBoardSources([boardA, boardB, neo, muxDevice], 'light')).toEqual([neo])
+    })
+
     it('with no role filter, includes boards of every pinRole', () => {
         expect(getBoardSources([boardA, boardB])).toEqual([boardA, boardB])
     })

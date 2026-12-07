@@ -47,6 +47,9 @@ import {
     parseAutomationFolders,
     serializeSensorsToFile,
     parseSignalsFromFile,
+    parseSignalInitialStates,
+    signalId,
+    signalInitialLine,
     serializeSignalsToFile,
     parseRoutesFromFile,
     serializeRoutesToFile,
@@ -83,6 +86,7 @@ import {
     type SequenceIdEntry,
     type SequenceIdViolation,
 } from '../utils/myAutomationParser'
+import { codeUsesIdentifier, renameIdentifierInCode } from '../utils/rename-alias-refs'
 import { addChildToVirtualEvents, canonicalizeVirtualEvents, parentChildPairs, syncVirtualEvents } from '../utils/virtual-turnout-events'
 import {
     parseHalDevicesFromAutomation,
@@ -104,6 +108,7 @@ export const MANAGED_INCLUDES_TAG = '// ==== DCC-Rail-Commander Required Include
 export const MANAGED_HAL_DEVICES_TAG = '// ==== DCC-Rail-Commander HAL Devices ===='
 export const MANAGED_TRACK_MANAGER_TAG = '// ==== DCC-Rail-Commander TrackManager ===='
 export const MANAGED_TURNOUT_DEFAULTS_TAG = '// ==== DCC-Rail-Commander Turnout Defaults ===='
+export const MANAGED_SIGNAL_DEFAULTS_TAG = '// ==== DCC-Rail-Commander Signal Defaults ===='
 
 /**
  * Strips the managed-includes block (and any bare myRoster/myTurnouts includes
@@ -250,6 +255,7 @@ export const ALIAS_TYPE_FOLDERS: Record<AliasTargetType, string> = {
     Roster: 'Roster',
     Turnout: 'Turnouts',
     Sensor: 'Sensors',
+    Signal: 'Signals',
     Route: 'Routes',
     Sequence: 'Sequences',
     Automation: 'Automations',
@@ -314,7 +320,7 @@ export class ConfigEditorState {
 
     /**
      * Persisted app-wide preference (default on) — when true, every alias-eligible entry
-     * (Turnout, Roster, Sensor, Route, Sequence) must carry an alias: syncAliasForId()
+     * (Turnout, Roster, Sensor, Signal, Route, Sequence) must carry an alias: syncAliasForId()
      * rejects blanking one out, and each editor's own commit path (turnout/roster-editor's
      * commitBuffer(), sensors-editor's updateSensor(), routes/sequences-editor's
      * updateRoute()/updateSequence()) refuses to save *any* field change on an entry that
@@ -367,6 +373,8 @@ export class ConfigEditorState {
     }
 
     removeRosterEntry(index: number): void {
+        const entry = this.roster[index]
+        if (entry) this.removeAliasesOwnedBy(entry.dccAddress, 'Roster')
         this.roster = this.roster.filter((_, i) => i !== index)
         this.hasChanges = true
         this._syncToInstallerState()
@@ -524,6 +532,8 @@ ${body}`
     }
 
     removeTurnoutEntry(index: number): void {
+        const entry = this.turnouts[index]
+        if (entry) this.removeAliasesOwnedBy(entry.id, 'Turnout')
         // Children of a removed VIRTUAL parent move up to its own location instead of being orphaned.
         this._setTurnoutsAndSyncEvents(releaseChildren(this.turnouts, index).filter((_, i) => i !== index))
         this._syncGeneratedTurnoutDefaultsContent()
@@ -566,6 +576,42 @@ ${body}`
             previousAliases ? id => this._turnoutAliasIn(previousAliases, id) : undefined,
         )
         if (handlers !== this.eventHandlers) this.eventHandlers = handlers
+    }
+
+    /**
+     * Rewrites uses of alias `oldName` to `newName` across every file that holds EXRAIL/C++
+     * text: route/automation/sequence bodies, event handlers, the free-form part of
+     * myAutomation.h, and user-created custom files. Callers run _syncToInstallerState() after.
+     */
+    renameAliasReferences(oldName: string, newName: string): void {
+        const rename = (t: string) => renameIdentifierInCode(t, oldName, newName)
+        const mapBodies = <T extends { body: string }>(list: T[]): T[] => {
+            let changed = false
+            const next = list.map(e => {
+                const body = rename(e.body)
+                if (body === e.body) return e
+                changed = true
+                return { ...e, body }
+            })
+            return changed ? next : list
+        }
+        this.routes = mapBodies(this.routes)
+        this.automations = mapBodies(this.automations)
+        this.sequences = mapBodies(this.sequences)
+
+        let eventsChanged = false
+        const handlers = this.eventHandlers.map(h => {
+            const text = rename(h.text)
+            if (text === h.text) return h
+            eventsChanged = true
+            return { ...h, text }
+        })
+        if (eventsChanged) this.eventHandlers = handlers
+
+        this.preservedAutomationContent = rename(this.preservedAutomationContent)
+        for (const f of this.installerState.configFiles) {
+            if (this.isCustomFile(f.name) && !f.name.endsWith('.cpp')) f.content = rename(f.content)
+        }
     }
 
     private _setTurnoutsAndSyncEvents(next: Turnout[]): void {
@@ -706,7 +752,19 @@ ${body}`
 
     setSignalsFromRaw(text: string): void {
         try {
-            this.signals = parseSignalsFromFile(text)
+            // NEOPIXEL_SIGNAL has no field for initialState (it lives only in myStartup.h's
+            // generated block), so a raw re-parse would reset it — keep the previous value per id,
+            // exactly like setTurnoutsFromRaw does for a turnout's defaultState.
+            const previousInitialById = new Map(
+                this.signals.flatMap(s => (s.type === 'NEOPIXEL' && s.initialState
+                    ? [[s.id, { initialState: s.initialState, customColour: s.customColour }] as const]
+                    : [])),
+            )
+            this.signals = parseSignalsFromFile(text).map(s => {
+                const previous = s.type === 'NEOPIXEL' ? previousInitialById.get(s.id) : undefined
+                if (!previous) return s
+                return previous.customColour === undefined ? { ...s, initialState: previous.initialState } : { ...s, ...previous }
+            })
             this.signalFolders = parseSignalFolders(text)
             this.hasChanges = true
         } catch {
@@ -881,6 +939,16 @@ ${body}`
             const normalized = this.normalizeAliases(parsed)
             if (!normalized.ok) return normalized
             const previousAliases = this.aliases
+            // A hand-edit of an alias name (same target, same type) carries its uses along too.
+            const stillNamed = new Set(normalized.aliases.map(a => a.name))
+            const oldOnly = previousAliases.filter(a => !normalized.aliases.some(n => n.name === a.name))
+            for (const old of oldOnly) {
+                if (stillNamed.has(old.name)) continue
+                const renamed = normalized.aliases.filter(n =>
+                    !previousAliases.some(p => p.name === n.name) &&
+                    n.value === old.value && n.aliasType === old.aliasType)
+                if (renamed.length === 1) this.renameAliasReferences(old.name, renamed[0].name)
+            }
             this.aliases = normalized.aliases
             this.aliasFolders = parseAliasFolders(text)
             this._refreshVirtualEventRefs(previousAliases)
@@ -914,6 +982,12 @@ ${body}`
         return new Set(this.sensors.filter(s => !getPrimaryAliasForId(this.aliases, s.id, 'Sensor')).map(s => s.id))
     }
 
+    /** Keyed by signalId() — a pin signal's red pin, else its own id. */
+    get signalIdsNeedingAlias(): Set<number> {
+        if (!this.strictAliases) return new Set()
+        return new Set(this.signals.map(signalId).filter(id => !getPrimaryAliasForId(this.aliases, id, 'Signal')))
+    }
+
     /** Keyed by DCC address (Roster's own id field). */
     get rosterAddressesNeedingAlias(): Set<number> {
         if (!this.strictAliases) return new Set()
@@ -944,6 +1018,7 @@ ${body}`
         const files = new Set<string>()
         if (this.turnoutIdsNeedingAlias.size > 0) files.add('myTurnouts.h')
         if (this.sensorIdsNeedingAlias.size > 0) files.add('mySensors.h')
+        if (this.signalIdsNeedingAlias.size > 0) files.add('mySignals.h')
         if (this.rosterAddressesNeedingAlias.size > 0) files.add('myRoster.h')
         if (this.routeIdsNeedingAlias.size > 0) files.add('myRoutes.h')
         if (this.sequenceIdsNeedingAlias.size > 0) files.add('mySequences.h')
@@ -956,6 +1031,7 @@ ${body}`
             roster: this.roster,
             turnouts: this.turnouts,
             sensors: this.sensors,
+            signals: this.signals,
             routes: this.routes,
             sequences: this.sequences,
             automations: this.automations,
@@ -971,7 +1047,7 @@ ${body}`
      * value resolves to.
      */
     getAvailableAliasTargetIds(type: AliasTargetType): { id: number; label: string }[] {
-        const collections = { roster: this.roster, turnouts: this.turnouts, sensors: this.sensors, routes: this.routes, sequences: this.sequences, automations: this.automations }
+        const collections = { roster: this.roster, turnouts: this.turnouts, sensors: this.sensors, signals: this.signals, routes: this.routes, sequences: this.sequences, automations: this.automations }
         const used = new Set<number>()
         for (const alias of this.aliases) {
             const numericValue = parseAliasNumericValue(alias.value)
@@ -987,7 +1063,7 @@ ${body}`
         // type) — but the id must belong to *some* configured object, or the alias would
         // resolve to nothing.
         if (this.getObjectIdReferences(id).length === 0) {
-            return { ok: false, reason: `Alias value ${id} does not match any configured Roster/Turnout/Sensor/Route/Sequence/Automation ID.` }
+            return { ok: false, reason: `Alias value ${id} does not match any configured Roster/Turnout/Sensor/Signal/Route/Sequence/Automation ID.` }
         }
         return { ok: true }
     }
@@ -1033,7 +1109,7 @@ ${body}`
     /**
      * Like normalizeAliases, but drops individually-invalid entries instead of rejecting
      * the whole list — used only when loading myAliases.h from disk, where a single stale
-     * alias (its target Roster/Turnout/Sensor/Route/Sequence entry deleted since it was
+     * alias (its target Roster/Turnout/Sensor/Signal/Route/Sequence entry deleted since it was
      * created) must not wipe out every other alias in the file. Duplicate names keep the
      * first occurrence and drop the rest, same as normalizeAliases' error would.
      */
@@ -1049,6 +1125,67 @@ ${body}`
             kept.push(result.alias)
         }
         return kept
+    }
+
+    // ── Alias cleanup when an object is deleted ──────────────────────────────
+
+    /**
+     * The aliases that name only the `type` object with this id — what deleting that object
+     * should take with it. A typed alias goes when no other object of its type has the id; an
+     * untyped one (legacy, type inferred from its value) only when nothing else of any type does.
+     * Call while the object is still in the list: it counts as the one being deleted.
+     */
+    private _aliasesOwnedBy(id: number, type: AliasTargetType): AliasEntry[] {
+        const refs = this.getObjectIdReferences(id)
+        const sameType = refs.filter(r => r.type === type).length
+        return this.aliases.filter(a => {
+            if (parseAliasNumericValue(a.value) !== id) return false
+            return a.aliasType ? a.aliasType === type && sameType <= 1 : refs.length <= 1
+        })
+    }
+
+    /** Where alias `name` is still used in EXRAIL/C++ text — the places renameAliasReferences() rewrites. */
+    aliasUsages(name: string): string[] {
+        const places: string[] = []
+        const inBodies = (list: { body: string }[]) => list.some(e => codeUsesIdentifier(e.body, name))
+        if (inBodies(this.routes)) places.push('Routes')
+        if (inBodies(this.sequences)) places.push('Sequences')
+        if (inBodies(this.automations)) places.push('Automations')
+        if (this.eventHandlers.some(h => codeUsesIdentifier(h.text, name))) places.push('Event Handlers')
+        if (codeUsesIdentifier(this.preservedAutomationContent, name)) places.push('Advanced (myAutomation.h)')
+        for (const f of this.installerState.configFiles) {
+            if (this.isCustomFile(f.name) && !f.name.endsWith('.cpp') && codeUsesIdentifier(f.content, name)) places.push(f.name)
+        }
+        return places
+    }
+
+    /**
+     * Extra confirm-dialog text for deleting the `type` object with this id: which alias(es) go
+     * with it, and where they're still used ('' when it has none). Call before deleting.
+     */
+    aliasRemovalNote(id: number, type: AliasTargetType): string {
+        const owned = this._aliasesOwnedBy(id, type)
+        if (owned.length === 0) return ''
+        const names = owned.map(a => a.name)
+        const note = `Its alias ${names.join(', ')} will also be removed.`
+        const usedIn = [...new Set(names.flatMap(n => this.aliasUsages(n)))]
+        return usedIn.length === 0 ? note : `${note} It is still used in ${usedIn.join(', ')} — those lines will need updating.`
+    }
+
+    /**
+     * Deletes the alias(es) that name only the `type` object with this id (see _aliasesOwnedBy),
+     * so deleting an object doesn't leave a stale ALIAS behind. Uses elsewhere are left as they
+     * are — the validators flag them — since there's nothing correct to rewrite them to. Call
+     * before removing the object; the caller syncs afterwards. Returns the removed names.
+     */
+    removeAliasesOwnedBy(id: number, type: AliasTargetType): string[] {
+        const owned = this._aliasesOwnedBy(id, type)
+        if (owned.length === 0) return []
+        const previousAliases = this.aliases
+        this.aliases = this.aliases.filter(a => !owned.includes(a))
+        this._refreshVirtualEventRefs(previousAliases)
+        this.hasChanges = true
+        return owned.map(a => a.name)
     }
 
     syncAliasForId(
@@ -1134,6 +1271,11 @@ ${body}`
         }
 
         if (updateIndex !== -1) {
+            // Renaming an alias must carry every existing use of it along (routes, sequences,
+            // automations, events, custom code in any file) — otherwise they'd silently
+            // reference an undefined name.
+            const oldName = aliases[updateIndex].name
+            if (oldName !== trimmedName) this.renameAliasReferences(oldName, trimmedName)
             aliases[updateIndex] = { ...aliases[updateIndex], name: trimmedName, value: String(nextId), aliasType: normalizedType }
         } else {
             // Auto-created aliases are filed under a folder named for their type; the user can move them afterwards.
@@ -1216,6 +1358,22 @@ ${body}`
     // ── Generated turnout defaults AUTOSTART section (lives in myStartup.h) ──
     generatedTurnoutDefaultsContent = ''
 
+    /**
+     * Generated signal-defaults AUTOSTART section (lives in myStartup.h): forces each NeoPixel
+     * signal with an `initialState` to that aspect (or, for 'CUSTOM', its custom colour) at power-up. Unlike turnout defaults this is a
+     * plain getter over `signals` — every signal edit already ends in syncAll() →
+     * _ensureStartupFile(), so there's no stored copy to keep in step. On load it's read back
+     * from the file into `initialState` (see loadFromInstallerState).
+     */
+    get generatedSignalDefaultsContent(): string {
+        const lines = this.signals.flatMap(s =>
+            s.type === 'NEOPIXEL' && s.initialState
+                ? [`  ${signalInitialLine(s, this.getPrimaryAliasNameForId(s.id, 'Signal') || s.id)}`]
+                : [],
+        )
+        return lines.length > 0 ? ['AUTOSTART', ...lines, 'DONE'].join('\n') : ''
+    }
+
     /** Names of the built-in managed files — never auto-included */
     private static readonly BUILTIN = new Set([
         'config.h',
@@ -1288,6 +1446,16 @@ ${body}`
             sections.push('// Do not edit inside this block manually.')
             sections.push(this.generatedTurnoutDefaultsContent.trim())
             sections.push(MANAGED_TURNOUT_DEFAULTS_TAG)
+        }
+
+        const signalDefaults = this.generatedSignalDefaultsContent
+        if (signalDefaults) {
+            if (sections.length > 0) sections.push('')
+            sections.push(MANAGED_SIGNAL_DEFAULTS_TAG)
+            sections.push('// This signal-defaults block is managed by DCC-Rail-Commander.')
+            sections.push('// Do not edit inside this block manually. Set initial aspects in the Signals editor.')
+            sections.push(signalDefaults)
+            sections.push(MANAGED_SIGNAL_DEFAULTS_TAG)
         }
 
         return sections.join('\n')
@@ -1497,6 +1665,19 @@ ${body}`
         }
 
         if (startupContent) {
+            const initialStates = parseSignalInitialStates(extractManagedBlockBody(startupContent, MANAGED_SIGNAL_DEFAULTS_TAG), this.aliases)
+            if (initialStates.size > 0) {
+                this.signals = this.signals.map(s => {
+                    const initial = s.type === 'NEOPIXEL' ? initialStates.get(s.id) : undefined
+                    if (!initial) return s
+                    return initial.colour === undefined
+                        ? { ...s, initialState: initial.state }
+                        : { ...s, initialState: initial.state, customColour: initial.colour }
+                })
+            }
+        }
+
+        if (startupContent) {
             const defaultThrownIds = parseDefaultThrownTurnoutIdsFromAutomation(startupContent, this.aliases)
             if (defaultThrownIds.size > 0) {
                 this.turnouts = this.turnouts.map(t => ({
@@ -1679,7 +1860,8 @@ ${body}`
         const hasStartup = files.some(f => f.name === 'myStartup.h')
         const needsIt =
             this.generatedTrackManagerContent.trim().length > 0 ||
-            this.generatedTurnoutDefaultsContent.trim().length > 0
+            this.generatedTurnoutDefaultsContent.trim().length > 0 ||
+            this.generatedSignalDefaultsContent.length > 0
         if (!hasStartup && needsIt) {
             files.push({ name: 'myStartup.h', content: this.startupPreview })
         } else if (hasStartup) {
