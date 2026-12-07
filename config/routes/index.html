@@ -27,7 +27,7 @@
           <link rel="icon" href="../../assets/images/favicon.png">
         
       
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-materialx-10.2.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-materialx-10.2.3">
     
     
       
@@ -35,7 +35,7 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.1d60cbd7.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.de7f2082.min.css">
       
         
         <link rel="stylesheet" href="../../assets/stylesheets/palette.a45159b5.min.css">
@@ -876,6 +876,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The Blocks canvas">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#neopixels-in-blocks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NeoPixels in Blocks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1254,6 +1271,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The Blocks canvas">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#neopixels-in-blocks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NeoPixels in Blocks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1357,7 +1391,7 @@ explanatory tooltip ("This body can't be edited visually yet — switch to Raw."
 lost or altered, it just can't be opened visually until you fix or simplify it in Raw.</p>
 <h2 id="the-blocks-canvas">The Blocks canvas<a class="headerlink" href="#the-blocks-canvas" title="Permanent link">¶</a></h2>
 <p>Blocks mode is built on Google Blockly. A nested category palette on the left (Turnouts, Sensors, Locomotives,
-Accessories, Signals, Control, and more) drives an always-visible flyout of draggable blocks next to the
+Signals, Output, Control, and more) drives an always-visible flyout of draggable blocks next to the
 canvas — unlike Blockly's usual popup-and-close flyout, it never overlays the canvas. Drag a block from the
 flyout onto the canvas and connect it under the route's hat block (or another block) to build up the sequence
 of steps.</p>
@@ -1365,6 +1399,45 @@ of steps.</p>
 compile to, including the <code>ROUTE(id, "description")</code> header line — useful for checking what will actually be
 written to <code>myRoutes.h</code> without leaving Blocks mode. A trailing <code>//</code> comment on a statement is preserved as a
 native Blockly comment icon on that block.</p>
+<p>A category only appears once the project has something it can use — the Turnouts blocks need at least one
+turnout, for example. Pickers on a block (which turnout, which sensor, which signal…) list your configured
+objects, by alias where one exists.</p>
+<h3 id="neopixels-in-blocks">NeoPixels in Blocks<a class="headerlink" href="#neopixels-in-blocks" title="Permanent link">¶</a></h3>
+<p>Once a <a href="../accessories/">NeoPixel Driver</a> or a <a href="../signals/#neopixel-signals">NeoPixel signal</a> exists, the
+<strong>Output</strong> category includes <strong>Set NeoPixel colour</strong> (<code>NEOPIXEL</code>): pick a pixel, pick a colour from the swatch
+(the same presets and colour picker as the Signals editor), and optionally a <strong>Count</strong> to set that many pixels
+in a row. The pixel picker lists every pixel on your NeoPixel drivers — as "<em>driver name</em> pixel <em>n</em> (<em>VPin</em>)",
+by signal name for pixels that are NeoPixel signals, and by alias where one exists.</p>
+<p>Switching a pixel off and on again, or blinking it, uses the general <strong>Output</strong> blocks, which work the same on
+any output — an LED on a pin or a NeoPixel:</p>
+<table>
+<thead>
+<tr>
+<th>Block</th>
+<th>EXRAIL</th>
+<th>On a NeoPixel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Set pin(s) HIGH</strong></td>
+<td><code>SET(vpin)</code></td>
+<td>Turns the pixel on in its last colour.</td>
+</tr>
+<tr>
+<td><strong>Set pin(s) LOW</strong></td>
+<td><code>RESET(vpin)</code></td>
+<td>Turns the pixel off, keeping its colour.</td>
+</tr>
+<tr>
+<td><strong>Blink pin</strong></td>
+<td><code>BLINK(vpin, onMs, offMs)</code></td>
+<td>Blinks the pixel in its current colour until it is set or reset. A new Blink block starts at 250 ms on, 250 ms off.</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>Vpin</strong> field on these blocks takes any pin number or alias name. When you click to edit it, your
+NeoPixels are offered as suggestions, and a known pixel is shown by name on the block.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../assets/screenshots/routes-editor-raw.png" data-desc-position="bottom"><img alt="A route open in the per-row Raw (Text) tab, showing its ROUTE(id, &quot;description&quot;) header line and body as editable text" src="../../assets/screenshots/routes-editor-raw.png"></a></p>
 <h2 id="whole-file-raw-view">Whole-file Raw view<a class="headerlink" href="#whole-file-raw-view" title="Permanent link">¶</a></h2>
 <p>The <strong>Raw</strong> tab at the top of the editor (separate from each route's own per-row Blocks/Raw toggle) shows the
@@ -1479,7 +1552,7 @@ a save is blocked with an error) until you give it one.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "code": null, "features": ["navigation.top", "navigation.indexes", "navigation.instant", "navigation.tracking", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": {"options": {"baseUrl": "../..", "bundleUrl": "../../search/", "highlight": true, "searchOptions": {}}, "provider": "pagefind"}, "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "code.collapse": "Collapse", "code.download": "Download", "code.expand": "Expand remaining # lines", "code.select": "Toggle line selection", "search.offline": "Switch to Lunr for offline search", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.19ace10b.min.js"></script>
+      <script src="../../assets/javascripts/bundle.50eacf89.min.js"></script>
       
     
   

@@ -27,7 +27,7 @@
           <link rel="icon" href="../../assets/images/favicon.png">
         
       
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-materialx-10.2.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-materialx-10.2.3">
     
     
       
@@ -35,7 +35,7 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.1d60cbd7.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.de7f2082.min.css">
       
         
         <link rel="stylesheet" href="../../assets/stylesheets/palette.a45159b5.min.css">
@@ -1212,7 +1212,8 @@
 
 <h1 id="startup">Startup<a class="headerlink" href="#startup" title="Permanent link">¶</a></h1>
 <p>Startup controls everything that happens automatically at power-on: track power and mode (<code>myStartup.h</code>'s
-TrackManager block), and a read-only summary of which turnouts start thrown.</p>
+TrackManager block), a read-only summary of which turnouts start thrown, and the power-up state of NeoPixel
+signals.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../assets/screenshots/startup-editor.png" data-desc-position="bottom"><img alt="Startup editor, showing the track configuration form and turnout defaults summary" src="../../assets/screenshots/startup-editor.png"></a></p>
 <p>Like the other Device Settings pages, it has a <strong>Visual</strong> tab (two forms) and a <strong>Raw</strong> tab (the managed
 sections of <code>myStartup.h</code> in Monaco) — Visual is currently available for EX-CommandStation.</p>
@@ -1273,7 +1274,9 @@ start closed. This panel doesn't let you change anything directly; click <strong
 <a href="../turnouts/">Turnouts</a> editor, which is where each turnout's default state is actually set.</p>
 <h2 id="raw-tab">Raw tab<a class="headerlink" href="#raw-tab" title="Permanent link">¶</a></h2>
 <p>Switch to <strong>Raw</strong> to view/edit <code>myStartup.h</code> directly. Its managed sections regenerate automatically from the
-Visual forms above and from turnout defaults, so hand-edits to those sections can be overwritten the next time
+Visual forms above, from turnout defaults, and from each NeoPixel signal's <strong>Initial</strong> setting on the
+<a href="../signals/#neopixel-signals">Signals</a> page (written as <code>RED()</code>/<code>AMBER()</code>/<code>GREEN()</code>, or <code>NEOPIXEL()</code> for a
+custom colour, in the Signal Defaults block). Hand-edits to those sections can be overwritten the next time
 something changes them from the Visual side.</p>
 
 
@@ -1374,7 +1377,7 @@ something changes them from the Visual side.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "code": null, "features": ["navigation.top", "navigation.indexes", "navigation.instant", "navigation.tracking", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": {"options": {"baseUrl": "../..", "bundleUrl": "../../search/", "highlight": true, "searchOptions": {}}, "provider": "pagefind"}, "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "code.collapse": "Collapse", "code.download": "Download", "code.expand": "Expand remaining # lines", "code.select": "Toggle line selection", "search.offline": "Switch to Lunr for offline search", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.19ace10b.min.js"></script>
+      <script src="../../assets/javascripts/bundle.50eacf89.min.js"></script>
       
     
   

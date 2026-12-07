@@ -27,7 +27,7 @@
           <link rel="icon" href="../../assets/images/favicon.png">
         
       
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-materialx-10.2.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-materialx-10.2.3">
     
     
       
@@ -35,7 +35,7 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.1d60cbd7.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.de7f2082.min.css">
       
         
         <link rel="stylesheet" href="../../assets/stylesheets/palette.a45159b5.min.css">
@@ -1233,15 +1233,15 @@
 
 
 <h1 id="aliases">Aliases<a class="headerlink" href="#aliases" title="Permanent link">¶</a></h1>
-<p>The Aliases editor manages <code>myAliases.h</code> — friendly names for the ID of a Roster, Turnout, Sensor, Route,
-Sequence, or Automation entry defined elsewhere in your configuration, so other config files and EX-RAIL
+<p>The Aliases editor manages <code>myAliases.h</code> — friendly names for the ID of a Roster, Turnout, Sensor, Signal,
+Route, Sequence, or Automation entry defined elsewhere in your configuration, so other config files and EX-RAIL
 scripts can refer to it by name instead of a raw numeric ID.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../assets/screenshots/aliases-editor.png" data-desc-position="bottom"><img alt="Aliases editor, showing the alias folder tree on the left and the selected alias's fields on the right" src="../../assets/screenshots/aliases-editor.png"></a></p>
 <h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">¶</a></h2>
 <p>Unlike Routes, Sequences, Automations, and Event Handlers, the Aliases editor has no Blocks canvas — the
 <strong>Visual</strong> tab is a <a href="../folders/">folder tree</a> of your aliases on the left and the selected alias's fields on
-the right. New aliases are filed in a folder named for their target type (Roster, Turnout, Sensor, Route,
-Sequence, Automation), and you can rearrange them like any other tree. The tree starts collapsed and is
+the right. New aliases are filed in a folder named for their target type (Roster, Turnout, Sensor, Signal,
+Route, Sequence, Automation), and you can rearrange them like any other tree. The tree starts collapsed and is
 sorted alphabetically (see <a href="../folders/#expanding-and-collapsing">Expanding and collapsing</a>). The order of
 the <code>ALIAS</code> lines written to <code>myAliases.h</code> follows <strong>Alias sort order</strong> in <a href="../../preferences/">Preferences</a>.</p>
 <h2 id="adding-an-alias">Adding an alias<a class="headerlink" href="#adding-an-alias" title="Permanent link">¶</a></h2>
@@ -1273,7 +1273,7 @@ open so you can fix it. <strong>Cancel</strong> closes it without adding anythin
 </tr>
 <tr>
 <td><strong>ID</strong></td>
-<td>The numeric ID of the target Roster/Turnout/Sensor/Route/Sequence/Automation entry.</td>
+<td>The numeric ID of the target Roster/Turnout/Sensor/Signal/Route/Sequence/Automation entry.</td>
 </tr>
 <tr>
 <td><strong>Type</strong></td>
@@ -1285,6 +1285,9 @@ open so you can fix it. <strong>Cancel</strong> closes it without adding anythin
 <p>Edit a row's <strong>Name</strong> or <strong>ID</strong> directly and it commits when you leave the field (on blur). An edit that fails
 validation shows an error message and reverts the whole list to its last valid state, so no other row's edit
 is lost in the process. Click <strong>×</strong> on a row to remove that alias (you'll be asked to confirm first).</p>
+<p>Renaming an alias updates every place it's used — routes, sequences, automations, event handlers and your own
+custom files. Deleting a loco, turnout, sensor, signal, route, sequence or automation also removes its alias;
+the confirmation says so and lists anywhere the alias is still used.</p>
 <h2 id="raw-view">Raw view<a class="headerlink" href="#raw-view" title="Permanent link">¶</a></h2>
 <p>Switch to the <strong>Raw</strong> tab to edit <code>myAliases.h</code> directly in a Monaco editor. Each alias is written as
 <code>ALIAS(name, id)</code>, with its target type recorded in a trailing <code>// type: &lt;Type&gt;</code> comment so the Visual tab can
@@ -1388,7 +1391,7 @@ round-trip it back into the correct group.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "code": null, "features": ["navigation.top", "navigation.indexes", "navigation.instant", "navigation.tracking", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": {"options": {"baseUrl": "../..", "bundleUrl": "../../search/", "highlight": true, "searchOptions": {}}, "provider": "pagefind"}, "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "code.collapse": "Collapse", "code.download": "Download", "code.expand": "Expand remaining # lines", "code.select": "Toggle line selection", "search.offline": "Switch to Lunr for offline search", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.19ace10b.min.js"></script>
+      <script src="../../assets/javascripts/bundle.50eacf89.min.js"></script>
       
     
   

@@ -27,7 +27,7 @@
           <link rel="icon" href="../../assets/images/favicon.png">
         
       
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-materialx-10.2.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-materialx-10.2.3">
     
     
       
@@ -35,7 +35,7 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.1d60cbd7.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.de7f2082.min.css">
       
         
         <link rel="stylesheet" href="../../assets/stylesheets/palette.a45159b5.min.css">
@@ -818,6 +818,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#neopixel-signals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NeoPixel signals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#aliases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Aliases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#raw-view" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1180,6 +1202,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#neopixel-signals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NeoPixel signals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#aliases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Aliases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#raw-view" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1211,7 +1255,8 @@
 
 
 <h1 id="signals">Signals<a class="headerlink" href="#signals" title="Permanent link">¶</a></h1>
-<p>The Signals editor manages <code>mySignals.h</code> — signal heads made up of red/amber/green pins, driven by EX-RAIL.</p>
+<p>The Signals editor manages <code>mySignals.h</code> — signal heads driven by EX-RAIL: red/amber/green LEDs on pins, DCC
+accessory signals, and NeoPixel signals.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../assets/screenshots/signals-editor.png" data-desc-position="bottom"><img alt="Signals editor, showing the list of signal rows with Kind, pin/address fields, and Description" src="../../assets/screenshots/signals-editor.png"></a></p>
 <h2 id="visual-and-raw-views">Visual and Raw views<a class="headerlink" href="#visual-and-raw-views" title="Permanent link">¶</a></h2>
 <div class="admonition tip">
@@ -1224,7 +1269,8 @@ Monaco text editor showing <code>mySignals.h</code> exactly as it will be writte
 the other.</p>
 <h2 id="adding-a-signal">Adding a signal<a class="headerlink" href="#adding-a-signal" title="Permanent link">¶</a></h2>
 <p>Click <strong>Add Signal</strong>. A new row is created as a <strong>Pins (red/amber/green)</strong> signal with its Red, Amber, and
-Green pins set to <code>0</code> and an empty description — set the real pin numbers before saving.</p>
+Green pins set to <code>0</code> and an empty description — choose its kind and set the real pins before saving. You can
+fill in a new signal's kind, pins or pixel, description and alias in any order.</p>
 <h2 id="signal-kinds">Signal kinds<a class="headerlink" href="#signal-kinds" title="Permanent link">¶</a></h2>
 <p>Each row has a <strong>Kind</strong> dropdown:</p>
 <table>
@@ -1243,13 +1289,45 @@ Green pins set to <code>0</code> and an empty description — set the real pin n
 <td><strong>DCC accessory</strong></td>
 <td><strong>ID</strong>, <strong>Address</strong>, <strong>Sub-Address</strong> — identifies a DCC accessory decoder-controlled signal.</td>
 </tr>
+<tr>
+<td><strong>NeoPixel (one pixel, 3 colours)</strong></td>
+<td><strong>Pixel</strong>, <strong>Aspects</strong>, <strong>Initial</strong> — one NeoPixel that shows each aspect in its own colour. See <a href="#neopixel-signals">NeoPixel signals</a>.</td>
+</tr>
 </tbody>
 </table>
-<p>Switching a row's Kind converts it to the other shape, keeping only the <strong>Description</strong>; the two kinds share no
-other field. Every row also has a <strong>Description</strong> field, and a <strong>×</strong> button to remove it.</p>
+<p>Switching a row's Kind converts it to the new shape, keeping the <strong>Description</strong> and <strong>Alias</strong>. Every row
+also has a <strong>Description</strong> field, an <strong>Alias</strong> field, and a <strong>×</strong> button to remove it.</p>
+<h2 id="neopixel-signals">NeoPixel signals<a class="headerlink" href="#neopixel-signals" title="Permanent link">¶</a></h2>
+<p>A NeoPixel signal uses a single pixel on a <a href="../accessories/">NeoPixel Driver</a> — either a multi-colour LED
+(a searchlight signal) or three LEDs wired to one WS2812 chip. Add a NeoPixel Driver on the Accessories page
+first; the <strong>Pixel</strong> picker only lists NeoPixel drivers, and defaults to the first pixel nothing else uses. The
+pixel's VPin is the signal's ID, which <code>RED()</code>, <code>AMBER()</code>, <code>GREEN()</code> and the other signal commands use.</p>
+<ul>
+<li><strong>Aspects</strong> shows the three colours — red, amber and green, as in DCC-EX's NeoPixel signals cookbook. They
+  are fixed.</li>
+<li><strong>Initial</strong> sets what the signal shows at power-up: <strong>(none)</strong>, <strong>Red</strong>, <strong>Amber</strong>, <strong>Green</strong>, or <strong>Custom
+  colour</strong>, which opens a colour picker. It is written to an <code>AUTOSTART</code> block in <code>myStartup.h</code> (see
+  <a href="../startup/#raw-tab">Startup</a>).</li>
+</ul>
+<p>To light any pixel in a colour from a route or automation, use the <strong>Set NeoPixel colour</strong> block — see
+<a href="../routes/#neopixels-in-blocks">NeoPixels in Blocks</a>.</p>
+<h2 id="aliases">Aliases<a class="headerlink" href="#aliases" title="Permanent link">¶</a></h2>
+<p>Any signal can have an alias — a name EX-RAIL commands (<code>RED</code>, <code>AMBER</code>, <code>GREEN</code>, <code>IFRED</code>…) and other config
+files can use instead of the signal's ID. Aliases must start with a letter or underscore and contain only
+letters, numbers, and underscores; they can't collide with an EXRAIL command name. The alias follows the
+signal if you change its pin, pixel or kind.</p>
+<div class="admonition note">
+<p class="admonition-title">Strict aliases</p>
+<p>An app preference: when enabled, a signal without an alias is marked <strong>required</strong> on its row (plus an
+amber dot in the sidebar) until you give it one. Your other edits to the signal are kept meanwhile.</p>
+</div>
 <h2 id="raw-view">Raw view<a class="headerlink" href="#raw-view" title="Permanent link">¶</a></h2>
-<p>The Raw tab shows <code>mySignals.h</code> as <code>SIGNAL(red, amber, green)</code> lines for Pins signals and
-<code>DCC_SIGNAL(id, addr, subAddr)</code> lines for DCC accessory signals.</p>
+<p>The Raw tab shows <code>mySignals.h</code> as <code>SIGNAL(red, amber, green)</code> lines for Pins signals,
+<code>DCC_SIGNAL(id, addr, subAddr)</code> lines for DCC accessory signals, and <code>NEOPIXEL_SIGNAL(pixel, red, amber,
+green)</code> lines for NeoPixel signals, with each colour written as web-style hex (<code>0xFF6400</code>). A signal's
+description is written as a trailing <code>// comment</code> on its line.</p>
+<p>When typing a <code>NEOPIXEL_SIGNAL</code> by hand, its colours can also be written as <code>NeoRGB(r, g, b)</code> or as a name you
+<code>#define</code> — the editor's completions offer all three forms.</p>
 
 
 
@@ -1349,7 +1427,7 @@ other field. Every row also has a <strong>Description</strong> field, and a <str
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "code": null, "features": ["navigation.top", "navigation.indexes", "navigation.instant", "navigation.tracking", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": {"options": {"baseUrl": "../..", "bundleUrl": "../../search/", "highlight": true, "searchOptions": {}}, "provider": "pagefind"}, "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "code.collapse": "Collapse", "code.download": "Download", "code.expand": "Expand remaining # lines", "code.select": "Toggle line selection", "search.offline": "Switch to Lunr for offline search", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.19ace10b.min.js"></script>
+      <script src="../../assets/javascripts/bundle.50eacf89.min.js"></script>
       
     
   

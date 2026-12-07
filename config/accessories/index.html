@@ -27,7 +27,7 @@
           <link rel="icon" href="../../assets/images/favicon.png">
         
       
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-materialx-10.2.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-materialx-10.2.3">
     
     
       
@@ -35,7 +35,7 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.1d60cbd7.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.de7f2082.min.css">
       
         
         <link rel="stylesheet" href="../../assets/stylesheets/palette.a45159b5.min.css">
@@ -1233,10 +1233,11 @@
 
 
 <h1 id="accessories">Accessories<a class="headerlink" href="#accessories" title="Permanent link">¶</a></h1>
-<p>Accessories is where you declare I2C add-on boards — block sensor boards, I2C multiplexers, and PCA9555/
-MCP23017/PCA9685 port-expander boards — that plug into your command station over I2C. It's not a separate
-config file: it's a focused view onto the managed <strong>HAL Devices</strong> block inside <code>myAutomation.h</code>, kept as its
-own row under Device Settings so it's unambiguous which part of that file you're editing.</p>
+<p>Accessories is where you declare I2C add-on boards — block sensor boards, I2C multiplexers, PCA9555/
+MCP23017/PCA9685 port-expander boards, and NeoPixel drivers — that plug into your command station over I2C.
+It's not a separate config file: it's a focused view onto the managed <strong>HAL Devices</strong> block inside
+<code>myAutomation.h</code>, kept as its own row under Device Settings so it's unambiguous which part of that file you're
+editing.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../assets/screenshots/accessories-hal-editor.png" data-desc-position="bottom"><img alt="Accessories editor, showing the VPin summary and a list of declared HAL device boards" src="../../assets/screenshots/accessories-hal-editor.png"></a></p>
 <p>Like the other Device Settings pages, it has a <strong>Visual</strong> tab (a form) and a <strong>Raw</strong> tab (the block's own text
 in Monaco) — the Visual form is currently available for EX-CommandStation.</p>
@@ -1251,6 +1252,9 @@ boards and the next free VPin — useful when choosing a <strong>VPin Start</str
 <li><strong>PCA9555</strong> (generic) — a 16-pin sensor-role port expander.</li>
 <li><strong>MCP23017</strong> (generic) — a 16-pin sensor-role port expander.</li>
 <li><strong>PCA9685</strong> (generic) — a 16-pin servo-role port expander.</li>
+<li><strong>NeoPixel Driver</strong> (Adafruit) — an I2C NeoPixel (WS2812) driver. You choose how many pixels it drives, from
+  1 to 512, and each pixel gets its own VPin. The pixel count is set in the <strong>Add Board</strong> dialog along with
+  the name and I2C address, and can be changed later on the board's row.</li>
 </ul>
 <h2 id="board-fields">Board fields<a class="headerlink" href="#board-fields" title="Permanent link">¶</a></h2>
 <p>Each added board gets its own row, with fields that vary by board type:</p>
@@ -1282,10 +1286,16 @@ boards and the next free VPin — useful when choosing a <strong>VPin Start</str
 <td><strong>VPin Start</strong></td>
 <td>Only shown for boards that consume VPins. The board's pin range is shown alongside it (e.g. "Uses VPins 100–115").</td>
 </tr>
+<tr>
+<td><strong>Pixel Count</strong></td>
+<td>NeoPixel Driver only — how many pixels the strip has (1–512), one VPin each. The VPin range shown updates as you change it.</td>
+</tr>
 </tbody>
 </table>
 <p>Click the <strong>×</strong> button on a row to remove that board. Removing a multiplexer also clears the "Behind
 Multiplexer"/"Channel" assignment on any board that was routed through it.</p>
+<p>Once a NeoPixel Driver is added, its pixels can be used as <a href="../signals/#neopixel-signals">NeoPixel signals</a>,
+and in the Blocks canvas — see <a href="../routes/#neopixels-in-blocks">NeoPixels in Blocks</a>.</p>
 <p>For sensor-role boards, an <strong>Add N Sensors from this Device</strong> button quick-adds that many entries to the
 <a href="../sensors/">Sensors</a> editor, one per pin, pre-filled with the board's VPin range.</p>
 <h2 id="conflict-warnings">Conflict warnings<a class="headerlink" href="#conflict-warnings" title="Permanent link">¶</a></h2>
@@ -1297,7 +1307,9 @@ Multiplexer"/"Channel" assignment on any board that was routed through it.</p>
 </ul>
 <h2 id="raw-tab">Raw tab<a class="headerlink" href="#raw-tab" title="Permanent link">¶</a></h2>
 <p>The Raw tab is scoped to just the HAL Devices block's text, not the whole <code>myAutomation.h</code> file — edits here
-write back only to that managed block.</p>
+write back only to that managed block. A NeoPixel Driver is written as
+<code>HAL(NeoPixel, firstVpin, pixelCount, NEO_GRB, address)</code>; DCC-EX's short form <code>HAL(NeoPixel, firstVpin,
+pixelCount)</code> is also read back.</p>
 
 
 
@@ -1397,7 +1409,7 @@ write back only to that managed block.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "code": null, "features": ["navigation.top", "navigation.indexes", "navigation.instant", "navigation.tracking", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": {"options": {"baseUrl": "../..", "bundleUrl": "../../search/", "highlight": true, "searchOptions": {}}, "provider": "pagefind"}, "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "code.collapse": "Collapse", "code.download": "Download", "code.expand": "Expand remaining # lines", "code.select": "Toggle line selection", "search.offline": "Switch to Lunr for offline search", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.19ace10b.min.js"></script>
+      <script src="../../assets/javascripts/bundle.50eacf89.min.js"></script>
       
     
   

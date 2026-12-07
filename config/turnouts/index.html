@@ -27,7 +27,7 @@
           <link rel="icon" href="../../assets/images/favicon.png">
         
       
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-materialx-10.2.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-materialx-10.2.3">
     
     
       
@@ -35,7 +35,7 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.1d60cbd7.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.de7f2082.min.css">
       
         
         <link rel="stylesheet" href="../../assets/stylesheets/palette.a45159b5.min.css">
@@ -1475,6 +1475,8 @@ direct MCU pin); if no servo board is declared yet, you're prompted to add one o
 <p>The new turnout is created with the next unused turnout ID (or <code>200</code> if the list is empty). A new <strong>Servo</strong>
 turnout jumps straight into the servo calibration dialog (below) so you can set a sensible position before
 doing anything else.</p>
+<p>A turnout's kind is fixed once it's created. To change it, delete the turnout and add it again as the kind you
+want.</p>
 <h2 id="organizing-turnouts">Organizing turnouts<a class="headerlink" href="#organizing-turnouts" title="Permanent link">¶</a></h2>
 <p>As the number of turnouts grows, you can arrange them in the sidebar tree. There are two kinds of branch:</p>
 <table>
@@ -1527,7 +1529,7 @@ turnout</strong>.</p>
   an ordinary turnout to put it at that turnout's level, or on empty space to move it to the top level. The
   cursor shows a <strong>+</strong> only where the item can really be nested — a folder or a Virtual turnout — and a
   no-entry symbol where a drop isn't allowed (onto itself, or a folder into one of its own subfolders).</li>
-<li>The <strong>Location</strong> drop-down on a turnout's detail panel (in the Kind card) lists <strong>Top level</strong>, every folder,
+<li>The <strong>Location</strong> drop-down on a turnout's detail panel lists <strong>Top level</strong>, every folder,
   and every Virtual turnout it can go under.</li>
 </ul>
 <h3 id="virtual-turnouts-as-groups">Virtual turnouts as groups<a class="headerlink" href="#virtual-turnouts-as-groups" title="Permanent link">¶</a></h3>
@@ -1619,8 +1621,10 @@ other tools, have no tags and show as a flat list.</p>
 <p>The throttle's turnouts list doesn't use the folder structure yet — it shows turnouts as a flat list.</p>
 </div>
 <h2 id="turnout-fields">Turnout fields<a class="headerlink" href="#turnout-fields" title="Permanent link">¶</a></h2>
-<p>Every kind shares <strong>ID</strong> (must be unique — saving with a duplicate ID shows an error naming the conflicting
-turnout), <strong>Description</strong>, <strong>Comment</strong>, and <strong>Default State</strong>; the rest depend on kind:</p>
+<p>The detail panel shows the turnout's <strong>Kind</strong> (read-only) at the top, then its fields in one group. Every kind
+shares <strong>ID</strong> (must be unique — saving with a duplicate ID shows an error naming the conflicting turnout),
+<strong>Default State</strong>, <strong>Alias</strong>, <strong>Description</strong>, and <strong>Comment</strong>; the ID, the kind's pin or address, Default State
+and Alias sit together on the first row. The rest depend on kind:</p>
 <table>
 <thead>
 <tr>
@@ -1631,7 +1635,7 @@ turnout), <strong>Description</strong>, <strong>Comment</strong>, and <strong>De
 <tbody>
 <tr>
 <td><strong>Servo</strong></td>
-<td>Pin (VPin), Active Angle, Inactive Angle, Profile (<code>Instant</code>, <code>Fast</code>, <code>Medium</code>, <code>Slow</code>, <code>Bounce</code>).</td>
+<td>Pin (VPin). Active Angle, Inactive Angle, and Profile are shown read-only and set in the calibration dialog — see <a href="#servo-calibration">Servo calibration</a>.</td>
 </tr>
 <tr>
 <td><strong>DCC accessory (addr + sub-addr)</strong></td>
@@ -1653,9 +1657,6 @@ turnout), <strong>Description</strong>, <strong>Comment</strong>, and <strong>De
 </table>
 <p>Every kind also has a <strong>Location</strong> field (where the turnout sits in the tree — see
 <a href="#organizing-turnouts">Organizing turnouts</a>). It doesn't affect the firmware.</p>
-<p>Changing <strong>Kind</strong> on an existing turnout converts it to the new kind's shape, generating fresh defaults for any
-newly-required fields while preserving ID, Description, Comment, and Default State. Switching to Servo this way
-also opens the pin-picker dialog to choose the driving pin.</p>
 <h2 id="cloning-a-turnout">Cloning a turnout<a class="headerlink" href="#cloning-a-turnout" title="Permanent link">¶</a></h2>
 <p><strong>Clone…</strong> (in a row's <strong>⋯</strong> menu) opens a <strong>Clone Turnout</strong> dialog that creates a second turnout on the same
 pin/address. Enter a new <strong>ID</strong>, choose a <strong>Profile</strong> (Servo only), and leave <strong>Hidden from throttles</strong> ticked
@@ -1668,9 +1669,10 @@ default (see <a href="../../throttle/">Throttle</a>).</p>
 <code>THROW(...)</code> call in an <code>AUTOSTART</code> block in <code>myStartup.h</code>, using the turnout's alias name if it has one,
 otherwise its numeric ID. See <a href="../startup/">Startup</a> for how that file's generated blocks work.</p>
 <h2 id="servo-calibration">Servo calibration<a class="headerlink" href="#servo-calibration" title="Permanent link">¶</a></h2>
-<p>For a Servo turnout, the detail panel shows a <strong>Configuration Summary</strong> with the current pin, angles, and
-profile, plus an angle bar visualizing where the inactive (red) and active (green) positions fall between 0
-and 512. Click <strong>Test/Calibrate Servo…</strong> to open the live calibration dialog:</p>
+<p>For a Servo turnout, the detail panel has a <strong>Configuration</strong> group showing the current ID, pin, angles, and
+profile (read-only), plus an angle bar visualizing where the inactive (red) and active (green) positions fall
+between 0 and 512. The calibration dialog is the only place the angles and profile are changed: its
+<strong>Close</strong>, <strong>Throw</strong>, and <strong>Configure…</strong> buttons all open it:</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../assets/screenshots/turnout-servo-calibration.png" data-desc-position="bottom"><img alt="Calibrate Servo dialog, with the range slider, Closed/Thrown position fields, and Close/Mid/Throw test buttons" src="../../assets/screenshots/turnout-servo-calibration.png"></a></p>
 <ul>
 <li>A range slider (with a shaded typical-safe-range guide around 102–490) sets the <strong>Closed position</strong> and
@@ -1681,7 +1683,7 @@ and 512. Click <strong>Test/Calibrate Servo…</strong> to open the live calibra
 <li><strong>Close</strong> / <strong>Mid</strong> / <strong>Throw</strong> send a one-off test move to the currently-set position, using the selected
   <strong>Profile</strong>.</li>
 <li><strong>Swap</strong> exchanges the Closed and Thrown values without moving the servo.</li>
-<li><strong>Profile</strong> here is the same list as on the detail panel and is applied on Save.</li>
+<li><strong>Profile</strong> (<code>Instant</code>, <code>Fast</code>, <code>Medium</code>, <code>Slow</code>, <code>Bounce</code>) is applied on Save.</li>
 </ul>
 <p>Live test moves need the device connected over serial; the dialog shows its connection status (connecting,
 connected, unavailable, or error) at the top, and the last command actually sent, so you can tell whether a
@@ -1803,7 +1805,7 @@ the <strong>Add missing</strong> button on the Virtual turnout afterwards.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "code": null, "features": ["navigation.top", "navigation.indexes", "navigation.instant", "navigation.tracking", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": {"options": {"baseUrl": "../..", "bundleUrl": "../../search/", "highlight": true, "searchOptions": {}}, "provider": "pagefind"}, "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "code.collapse": "Collapse", "code.download": "Download", "code.expand": "Expand remaining # lines", "code.select": "Toggle line selection", "search.offline": "Switch to Lunr for offline search", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.19ace10b.min.js"></script>
+      <script src="../../assets/javascripts/bundle.50eacf89.min.js"></script>
       
     
   
