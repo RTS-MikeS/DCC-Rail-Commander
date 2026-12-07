@@ -125,21 +125,13 @@ export class SignalsEditorCustomElement {
      * AUTOSTART block. 'CUSTOM' keeps the signal's custom colour (White the first time); any other
      * choice drops it, since a custom colour has nowhere to live on disk except that startup line.
      */
-    setInitialState(idx: number, value: string, select?: HTMLSelectElement): void {
+    setInitialState(idx: number, value: string): void {
         const s = this.state.signals[idx]
         if (s?.type !== 'NEOPIXEL') return
         const { initialState: _state, customColour, ...rest } = s
-        const next: SignalEntry = !value
-            ? rest
-            : value === 'CUSTOM'
-                ? { ...rest, initialState: 'CUSTOM', customColour: customColour ?? DEFAULT_CUSTOM_COLOUR }
-                : { ...rest, initialState: value as SignalInitialState }
-        // A blocked edit leaves the model unchanged, so the one-way binding never re-pushes —
-        // put the <select> back to what the signal really has.
-        if (!this.updateSignal(idx, next) && select) {
-            const current = this.state.signals[idx]
-            select.value = current?.type === 'NEOPIXEL' ? current.initialState ?? '' : ''
-        }
+        if (!value) return this.updateSignal(idx, rest)
+        if (value === 'CUSTOM') return this.updateSignal(idx, { ...rest, initialState: 'CUSTOM', customColour: customColour ?? DEFAULT_CUSTOM_COLOUR })
+        this.updateSignal(idx, { ...rest, initialState: value as SignalInitialState })
     }
 
     colourCss(c: number): string {
@@ -200,21 +192,15 @@ export class SignalsEditorCustomElement {
     /**
      * Commits a signal edit. `previous` is the entry before this edit — by default the row's
      * focusin snapshot, since two-way pickers have usually already changed `state.signals[idx]`.
+     *
+     * Strict aliases doesn't block edits here: a new signal is set up field by field (kind, pixel,
+     * description, alias in whatever order), and undoing an edit just because the alias isn't
+     * there yet threw away what the user had typed. The missing alias is shown on the row, in the
+     * tree, on the file and as a validator warning instead, until one is set.
      */
-    updateSignal(
-        idx: number,
-        s: SignalEntry,
-        previous: SignalEntry | undefined = this._rowBeforeEdit.get(idx),
-        { requireAlias = true }: { requireAlias?: boolean } = {},
-    ): boolean {
+    updateSignal(idx: number, s: SignalEntry, previous: SignalEntry | undefined = this._rowBeforeEdit.get(idx)): void {
         const entry = { ...s }
         const previousId = previous ? signalId(previous) : signalId(entry)
-        if (requireAlias && this.state.strictAliases && !this.state.getPrimaryAliasNameForId(previousId, 'Signal')) {
-            // Revert whatever the bindings already changed live, then explain why.
-            if (previous) this.state.signals = this.state.signals.map((v, i) => i === idx ? { ...previous } : v)
-            this.toastService.show({ title: 'Alias Required', content: 'This signal requires an alias when Strict aliases is enabled.', cssClass: 'e-toast-warning' })
-            return false
-        }
         this.state.signals = this.state.signals.map((v, i) => i === idx ? entry : v)
         const nextId = signalId(entry)
         // Carry the alias to the new id — unless another signal still uses the old one (e.g. a
@@ -226,7 +212,6 @@ export class SignalsEditorCustomElement {
         }
         this._rowBeforeEdit.set(idx, { ...entry })
         this.state.syncAll()
-        return true
     }
 
     /** Passed to <alias-picker on-change.bind>. */
@@ -259,11 +244,9 @@ export class SignalsEditorCustomElement {
             : type === 'NEOPIXEL'
                 ? { type: 'NEOPIXEL', id: this._firstFreeNeoPixel(), ...NEOPIXEL_SIGNAL_DEFAULT_COLOURS, initialState: 'RED', description, ...placement }
                 : { type: 'PIN', red: 0, amber: 0, green: 0, description, ...placement }
-        // The kind <select> never mutates the entry, so `current` is the true pre-edit state.
-        // Choosing the kind is part of setting a new signal up, so it doesn't need an alias first
-        // (strict aliases would otherwise make a brand-new signal impossible to turn into a
-        // NeoPixel/DCC signal); an existing alias still moves to the new id.
-        this.updateSignal(idx, next, current, { requireAlias: false })
+        // The kind <select> never mutates the entry, so `current` is the true pre-edit state; an
+        // existing alias moves to the new id.
+        this.updateSignal(idx, next, current)
     }
 
     /** Passed to <vpin-picker on-commit.bind>, which needs a zero-arg callback rather than an event to trigger. */

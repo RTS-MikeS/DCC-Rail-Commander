@@ -42,7 +42,7 @@ describe('parseSignalsFromFile — DCC_SIGNAL (DCC accessory)', () => {
 describe('serializeSignalsToFile — SIGNAL / DCC_SIGNAL', () => {
     it('emits DCC_SIGNAL for a DCC entry, not SIGNAL', () => {
         const signals: SignalEntry[] = [{ type: 'DCC', id: 5, addr: 100, subAddr: 0, description: 'Yard exit' }]
-        expect(serializeSignalsToFile(signals)).toBe('DCC_SIGNAL(5, 100, 0)')
+        expect(serializeSignalsToFile(signals)).toBe('DCC_SIGNAL(5, 100, 0) // Yard exit')
     })
 
     it('round-trips a mixed file, each kind grouped by its own parse pass', () => {
@@ -51,11 +51,10 @@ describe('serializeSignalsToFile — SIGNAL / DCC_SIGNAL', () => {
             { type: 'DCC', id: 5, addr: 100, subAddr: 0, description: 'Yard exit' },
         ]
         const file = serializeSignalsToFile(signals)
-        // serializeSignalsToFile doesn't emit description as a comment (pre-existing behavior),
-        // so only the numeric fields survive the round trip.
+        // The description is written as a trailing // comment, so it survives too.
         expect(parseSignalsFromFile(file)).toEqual([
-            { type: 'PIN', red: 22, amber: 23, green: 24, description: '' },
-            { type: 'DCC', id: 5, addr: 100, subAddr: 0, description: '' },
+            { type: 'PIN', red: 22, amber: 23, green: 24, description: 'Home' },
+            { type: 'DCC', id: 5, addr: 100, subAddr: 0, description: 'Yard exit' },
         ])
     })
 })
@@ -135,5 +134,22 @@ describe('signal aliases', () => {
         expect(collectObjectIdReferences(23, data)).toEqual([])
         expect(listObjectIdsForType('Signal', data)).toEqual([{ id: 22, label: '22 - Home' }, { id: 1000, label: '1000' }])
         expect(parseAliasTypeComment('type: signal')).toBe('Signal')
+    })
+})
+
+describe('signal descriptions', () => {
+    it('survive a serialize/parse round trip for every kind', () => {
+        const signals: SignalEntry[] = [
+            { type: 'PIN', red: 22, amber: 23, green: 24, description: 'Home' },
+            { type: 'DCC', id: 30, addr: 100, subAddr: 0, description: 'Distant' },
+            { type: 'NEOPIXEL', id: 1000, ...NEOPIXEL_SIGNAL_DEFAULT_COLOURS, description: 'Yard exit' },
+            { type: 'PIN', red: 25, amber: 26, green: 27, description: '' },
+        ]
+        const text = serializeSignalsToFile(signals)
+        expect(text).toContain('SIGNAL(22, 23, 24) // Home')
+        expect(text).toContain('NEOPIXEL_SIGNAL(1000, 0xFF0000, 0xFF6400, 0x00FF00) // Yard exit')
+        expect(text.split('\n')).toContain('SIGNAL(25, 26, 27)')  // no empty trailing comment
+        const byId = new Map(parseSignalsFromFile(text).map(s => [signalId(s), s.description]))
+        expect(Object.fromEntries(byId)).toEqual({ 22: 'Home', 30: 'Distant', 1000: 'Yard exit', 25: '' })
     })
 })

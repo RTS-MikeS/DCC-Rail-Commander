@@ -181,7 +181,7 @@ test.describe('Accessories — HAL Devices', () => {
         await expect(page.locator('aliases-editor div.monaco-editor')).toContainText(`ALIAS(HOME_SIG, ${pixelStart + 2})`)
     })
 
-    test('with Strict aliases on, a new signal can still become a NeoPixel signal before it has an alias', async ({ csb1StackedPage }) => {
+    test('with Strict aliases on, a new NeoPixel signal can be set up before it has an alias, without losing anything', async ({ csb1StackedPage }) => {
         const page = csb1StackedPage
         await openAccessoriesTab(page)
         await page.locator('hal-devices-form select').first().selectOption({ label: 'NeoPixel Driver' })
@@ -195,32 +195,35 @@ test.describe('Accessories — HAL Devices', () => {
         const channel = pixel.locator('[data-field="pin-channel"]')
         const initial = row.locator('[data-field="initialState"]')
 
+        const description = row.locator('input[placeholder="Description"]')
+        const aliasRequired = row.getByTestId('alias-warning-dot')
         for (const [n, expectedChannel] of [[1, 'Ch 1'], [2, 'Ch 2']] as const) {
             await page.getByRole('button', { name: 'Add Signal' }).click()
-            // No alias yet — choosing the kind is part of creating the signal, so it isn't blocked,
-            // and each new NeoPixel signal takes the next free pixel.
+            // No alias yet: each new NeoPixel signal still takes the next free pixel...
             await row.locator('select').first().selectOption({ label: 'NeoPixel (one pixel, 3 colours)' })
             await expect(pixel).toBeVisible()
             await expect(channel).toHaveValue(expectedChannel)
 
-            // Any other edit is still blocked until the signal has an alias — and the dropdowns
-            // must snap back to what the signal really has, not keep showing the refused choice.
+            // ...and nothing typed before the alias is thrown away; the row just says it's required.
+            await description.fill(`Signal number ${n}`)
+            await description.blur()
             await initial.selectOption({ label: 'Green' })
-            await expect(initial).toHaveValue('RED')
-            await channel.selectOption({ label: 'Ch 9' })
-            await expect(channel).toHaveValue(expectedChannel)
+            await expect(description).toHaveValue(`Signal number ${n}`)
+            await expect(initial).toHaveValue('GREEN')
+            await expect(aliasRequired).toBeVisible()
 
             const aliasInput = row.locator('alias-picker input')
             await aliasInput.fill(`SIG_${n}`)
             await aliasInput.blur()
-            await initial.selectOption({ label: 'Green' })
-            await expect(initial).toHaveValue('GREEN')
+            await expect(aliasRequired).toHaveCount(0)
+            await expect(description).toHaveValue(`Signal number ${n}`)
         }
 
         // Once named, re-pointing works and the alias follows the pixel.
         await channel.selectOption({ label: 'Ch 9' })
         await page.getByRole('button', { name: 'Raw' }).first().click()
         const raw = page.locator('signals-editor div.monaco-editor')
+        await expect(raw).toContainText('Signal number 1')
         await expect(raw).toContainText(`NEOPIXEL_SIGNAL(${pixelStart}, 0xFF0000, 0xFF6400, 0x00FF00)`)
         await expect(raw).toContainText(`NEOPIXEL_SIGNAL(${pixelStart + 8}, 0xFF0000, 0xFF6400, 0x00FF00)`)
         await page.getByText('Aliases', { exact: true }).first().click()

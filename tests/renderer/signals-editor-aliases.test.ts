@@ -67,37 +67,24 @@ describe('SignalsEditor — signal aliases', () => {
         expect(state.aliases).toEqual([expect.objectContaining({ name: 'HOME_SIG', value: '1000', aliasType: 'Signal' })])
     })
 
-    it('with Strict aliases on, reverts an edit to a signal that has no alias', () => {
-        const state = makeState([neo(1000)], [], true)
-        const { editor, toast } = makeEditor(state)
-
-        editor.captureRowBeforeEdit(0)
-        state.signals[0] = { ...state.signals[0], description: 'Changed' } as SignalEntry
-        editor.updateSignal(0, state.signals[0])
-
-        expect(state.signals[0].description).toBeUndefined()
-        expect(toast.show).toHaveBeenCalledWith(expect.objectContaining({ title: 'Alias Required' }))
-    })
-
-    it('with Strict aliases on, still lets a new signal change kind before it has an alias', () => {
+    it('with Strict aliases on, keeps edits to a signal that has no alias yet, and flags it', () => {
         const state = makeState([{ type: 'PIN', red: 0, amber: 0, green: 0 }], [], true)
         const { editor, toast } = makeEditor(state)
 
-        editor.changeSignalType(0, 'DCC')
+        // A new signal is set up field by field — nothing typed before the alias may be thrown away.
+        editor.changeSignalType(0, 'NEOPIXEL')
+        editor.captureRowBeforeEdit(0)
+        state.signals[0] = { ...state.signals[0], description: 'Home' } as SignalEntry  // the input's live two-way write
+        editor.updateSignal(0, state.signals[0])
+        editor.setInitialState(0, 'GREEN')
 
-        expect(state.signals[0].type).toBe('DCC')
+        expect(state.signals[0]).toMatchObject({ type: 'NEOPIXEL', description: 'Home', initialState: 'GREEN' })
         expect(toast.show).not.toHaveBeenCalled()
-    })
+        const id = (state.signals[0] as { id: number }).id
+        expect(state.signalIdsNeedingAlias.has(id)).toBe(true)
 
-    it('puts a refused Initial choice back in the <select>', () => {
-        const state = makeState([{ ...neo(1000), initialState: 'RED' }], [], true)
-        const { editor, toast } = makeEditor(state)
-        const select = { value: 'GREEN' } as HTMLSelectElement
-
-        editor.setInitialState(0, 'GREEN', select)
-
-        expect(select.value).toBe('RED')
-        expect(state.signals[0]).toMatchObject({ initialState: 'RED' })
-        expect(toast.show).toHaveBeenCalledWith(expect.objectContaining({ title: 'Alias Required' }))
+        editor.makeAliasChangeHandler(0)('HOME_SIG')
+        expect(state.signalIdsNeedingAlias.has(id)).toBe(false)
+        expect(state.signals[0]).toMatchObject({ description: 'Home', initialState: 'GREEN' })
     })
 })

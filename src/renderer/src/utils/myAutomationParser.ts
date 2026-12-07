@@ -662,10 +662,13 @@ export function parseSignalsFromFile(fileContent: string): SignalEntry[] {
 }
 
 function serializeSignalLine(s: SignalEntry): string {
+    // The description rides along as a trailing `// comment` — EXRAIL's signal macros have no
+    // description argument, and parseSignalsFromFile reads it back from there.
+    const comment = s.description?.trim() ? ` // ${s.description.trim().replace(/[\r\n]+/g, ' ')}` : '';
     switch (s.type) {
-        case 'DCC': return `DCC_SIGNAL(${s.id}, ${s.addr}, ${s.subAddr})`;
-        case 'NEOPIXEL': return `NEOPIXEL_SIGNAL(${s.id}, ${formatNeoColour(s.redColour)}, ${formatNeoColour(s.amberColour)}, ${formatNeoColour(s.greenColour)})`;
-        default: return `SIGNAL(${s.red}, ${s.amber}, ${s.green})`;
+        case 'DCC': return `DCC_SIGNAL(${s.id}, ${s.addr}, ${s.subAddr})${comment}`;
+        case 'NEOPIXEL': return `NEOPIXEL_SIGNAL(${s.id}, ${formatNeoColour(s.redColour)}, ${formatNeoColour(s.amberColour)}, ${formatNeoColour(s.greenColour)})${comment}`;
+        default: return `SIGNAL(${s.red}, ${s.amber}, ${s.green})${comment}`;
     }
 }
 
