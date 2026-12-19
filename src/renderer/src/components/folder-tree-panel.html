@@ -33,7 +33,7 @@
                     click.trigger="selectFolder(row.path)" contextmenu.trigger="openMenu($event, row)"
                     css="padding-left: ${8 + row.depth * 14}px"
                     class="flex items-center gap-1.5 pr-3 py-1.5 text-sm cursor-pointer select-none transition-colors"
-                    class.bind="dropTarget === row.path ? 'bg-blue-600/30 outline outline-1 outline-blue-500' : (isSelected(row) ? 'bg-blue-600/15 text-gray-900 dark:text-white font-medium' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200/70 dark:hover:bg-white/5')">
+                    class.bind="dropTarget === row.path ? 'bg-blue-600/30 outline outline-1 outline-blue-500' : (isSelected(row, selectedIndex, selectedFolder) ? 'bg-blue-600/15 text-gray-900 dark:text-white font-medium' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200/70 dark:hover:bg-white/5')">
                     <span click.trigger="toggle(row.path) & self" class="w-4 text-center text-xs text-gray-500">${row.open ? '▾' : '▸'}</span>
                     <span data-testid="folder-icon" class="shrink-0 text-sm" aria-hidden="true">${row.open ? '&#128194;' : '&#128193;'}</span>
                     <span class="truncate flex-1">${row.label}</span>
@@ -45,7 +45,7 @@
                     click.trigger="selectItem(row.index)" contextmenu.trigger="openMenu($event, row)"
                     css="padding-left: ${8 + row.depth * 14}px"
                     class="flex items-center gap-1.5 pr-2 py-1.5 text-sm cursor-pointer select-none transition-colors"
-                    class.bind="isSelected(row) ? 'bg-blue-600/15 text-gray-900 dark:text-white font-medium' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200/70 dark:hover:bg-white/5'">
+                    class.bind="isSelected(row, selectedIndex, selectedFolder) ? 'bg-blue-600/15 text-gray-900 dark:text-white font-medium' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200/70 dark:hover:bg-white/5'">
                     <span class="w-4"></span>
                     <span class="truncate flex-1" title.bind="row.label">${row.label}</span>
                     <span if.bind="warn(row)" data-testid="alias-warning-dot" title="No alias set (Strict aliases is enabled)"

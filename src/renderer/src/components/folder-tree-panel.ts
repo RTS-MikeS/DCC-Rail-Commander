@@ -212,8 +212,9 @@ export class FolderTreePanelCustomElement {
         this.treeExpansion.setExpanded(this.label, path, open)
     }
 
-    isSelected(row: TreeRow): boolean {
-        return row.kind === 'folder' ? this.selectedIndex < 0 && this.selectedFolder === row.path : this.selectedIndex === row.index
+    /** The selection is passed in because a template call only re-evaluates when its arguments change. */
+    isSelected(row: TreeRow, selectedIndex: number, selectedFolder: string): boolean {
+        return row.kind === 'folder' ? selectedIndex < 0 && selectedFolder === row.path : selectedIndex === row.index
     }
 
     /** Where "New folder" goes: inside the selected folder, or beside the selected entry. */
