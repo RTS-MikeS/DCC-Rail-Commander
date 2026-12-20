@@ -8,6 +8,7 @@ import { AliasSortOrderService, type AliasSortOrder } from '../../services/alias
 import { InstallerState } from '../../models/installer-state'
 import { UpdaterService } from '../../services/updater.service'
 import { TreeExpansionService } from '../../services/tree-expansion.service'
+import { versionLabel } from '../../utils/version-label'
 
 export interface SettingsDialogModel {
     autoConnect: boolean
@@ -45,6 +46,9 @@ export class SettingsDialog implements IDialogCustomElementViewModel {
     readonly treeExpansion = resolve(TreeExpansionService)
 
     private model!: SettingsDialogModel
+
+    /** The running version and the architecture it was built for, e.g. "1.2.3 (arm64)". */
+    readonly versionLabel = versionLabel(this.installerState.appVersion, window.appInfo?.arch)
 
     autoConnect = true
     showMonitorOnConnect = true

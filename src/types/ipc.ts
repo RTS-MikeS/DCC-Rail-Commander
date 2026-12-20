@@ -281,6 +281,7 @@ declare global {
         preferences: PreferencesElectronApi
         config: ConfigElectronApi
         electronWindow: WindowElectronApi
+        appInfo: { arch: string }
         theme: ThemeElectronApi
         localHistory: LocalHistoryElectronApi
         updater: UpdaterElectronApi

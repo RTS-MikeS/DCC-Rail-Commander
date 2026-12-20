@@ -307,3 +307,7 @@ const updaterApi = {
 }
 
 contextBridge.exposeInMainWorld('updater', updaterApi)
+
+// ── App info ─────────────────────────────────────────────────────────────────
+// The CPU this build of the app is for, not the PC's: an x64 build emulated on ARM64 reports x64.
+contextBridge.exposeInMainWorld('appInfo', { arch: process.arch })

@@ -94,7 +94,7 @@ test.describe('app update', () => {
             await page.getByTestId('settings-button').click()
 
             await expect(page.getByTestId('settings-auto-check-updates')).not.toBeChecked()
-            await expect(page.getByTestId('settings-app-version')).not.toBeEmpty()
+            await expect(page.getByTestId('settings-app-version')).toHaveText(/^\d+\.\d+\.\d+\S* \((x64|arm64)\)$/)
             // No startup check ran, so no update is known yet.
             await expect(page.getByTestId('update-dialog')).toHaveCount(0)
 
