@@ -7,7 +7,8 @@
  * the path to the resulting executable. Each run's output goes into its own
  * timestamped subfolder under release/ — old subfolders aren't cleaned up here.
  *
- *   pnpm release
+ *   pnpm release            Windows: x64 installer only
+ *   pnpm release --arm64    Windows: also the ARM64 installer (its serial ports don't work yet)
  */
 
 import { readFile, readdir, writeFile } from 'node:fs/promises'
@@ -129,13 +130,17 @@ async function main() {
         // invocation — see win.target's arch list in package.json. Running one invocation per arch
         // keeps each build to just its own installer, avoiding that extra ~600MB artifact.
         await run('pnpm', ['exec', 'electron-builder', '--win', '--x64', outputArg, publishArg])
+    }
+    // Opt-in: the native ARM64 build can't talk to serial ports yet, so it isn't shipped (RELEASE.md).
+    if (process.platform === 'win32' && process.argv.includes('--arm64')) {
         const x64ChannelFiles = await readChannelFiles(outDir)
         // arm64 uses zip packaging: with 7z, the arm64 PE files get 7-Zip's ARM64 filter, which the NSIS
         // installer's extractor doesn't support, so the installed app silently lacks its exe and DLLs.
         // useZip is ignored while differential packages are on, hence differentialPackage=false (full downloads on update).
         await run('pnpm', ['exec', 'electron-builder', '--win', '--arm64', '-c.nsis.useZip=true', '-c.nsis.differentialPackage=false', outputArg, publishArg])
         await mergeChannelFiles(outDir, x64ChannelFiles)
-    } else {
+    }
+    if (process.platform !== 'win32') {
         await run('pnpm', ['exec', 'electron-builder', outputArg, publishArg])
     }
 
