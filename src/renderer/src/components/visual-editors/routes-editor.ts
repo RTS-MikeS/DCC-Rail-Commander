@@ -105,7 +105,10 @@ export class RoutesEditorCustomElement {
      * trailing `// comment` on that first line are round-tripped.
      */
     get selectedRouteText(): string {
-        const r = this.selectedRoute
+        return this._textOf(this.selectedRoute)
+    }
+
+    private _textOf(r: RouteEntry | null | undefined): string {
         if (!r) return ''
         const comment = r.comment && r.comment.trim() ? ` // ${r.comment.trim()}` : ''
         return `ROUTE(${r.id}, "${r.description ?? ''}")${comment}\n${r.body ?? ''}`
@@ -174,9 +177,10 @@ export class RoutesEditorCustomElement {
         // switchModel() below also flushes, but only after selectedId has already moved,
         // which would misattribute the old row's edit to the new one via onRowRawChange.
         this.rowRawEditor?.flush()
+        // Before selectedId: a Raw editor created by the selection change seeds itself from this.
+        this.rowRawSnapshot = this._textOf(r)
         this.selectedId = r.id
         this.blockCanvas?.reload(r.body)
-        this.rowRawSnapshot = this.selectedRouteText
         this.rowRawEditor?.switchModel(this.rowRawFilename, this.rowRawSnapshot)
     }
 
@@ -235,7 +239,11 @@ export class RoutesEditorCustomElement {
 
     setTab(t: 'visual' | 'raw') {
         this._userChoseTab = true
+        const from = this.activeTab
+        this.flushPending()
         this._applyTab(t)
+        // A whole-file Raw edit leaves the row editors holding the old content.
+        if (t === 'visual' && from === 'raw' && this.selectedRoute) this.selectEntry(this.selectedRoute)
     }
 
     /** Applies the current default-editor-view preference, unless the user has already picked a tab for this file this session. Called from attached() on every visit — see there for why. */
@@ -307,6 +315,8 @@ export class RoutesEditorCustomElement {
             if (!result.ok) {
                 this.toastService.show({ title: 'Alias Error', content: result.reason, cssClass: 'e-toast-warning' })
             }
+            // The tree's missing-alias dot is only re-evaluated for a replaced entry.
+            this.state.routes = this.state.routes.map((v) => (v.id === routeId ? { ...v } : v))
         }
     }
 

@@ -327,6 +327,8 @@ export interface EventHandlerEntry {
     uid?: string;
     /** Logical tree folder ("A/B"), stored as a `// @tree:` comment above the entry - see parseFolderMeta. */
     folder?: string;
+    /** Which block to draw when `command` alone can't say (e.g. `sensor-active` on an ONBUTTON), stored as a `// @type:` comment above the header(s). Editor-only; the firmware never sees it. */
+    type?: string;
 }
 
 export interface AliasEntry {
@@ -788,7 +790,7 @@ function scanBlockBody(lines: string[], start: number, blockStart: RegExp): { bo
     // it was scanned into this one — hand it back so it isn't duplicated on re-serialize.
     for (let k = bodyLines.length - 1; k >= 0; k--) {
         const t = bodyLines[k].trim();
-        const isTag = TREE_TAG_RE.test(t) || TREE_FOLDER_RE.test(t) || ID_TAG_RE.test(t);
+        const isTag = TREE_TAG_RE.test(t) || TREE_FOLDER_RE.test(t) || ID_TAG_RE.test(t) || TYPE_TAG_RE.test(t);
         if (isTag) { bodyLines.splice(k, 1); continue; }
         if (t === '' || t.startsWith('//')) continue;
         break;
@@ -813,7 +815,7 @@ function extractLeadingComment(pendingLines: string[]): string | undefined {
     while (start > 0 && /^\s*\/\//.test(pendingLines[start - 1])) start--;
     if (start === end) return undefined;
     // Folder-tree tags sit in the same `//` run above a header but aren't part of the user's comment.
-    const kept = pendingLines.slice(start, end).filter(l => !TREE_TAG_RE.test(l) && !TREE_FOLDER_RE.test(l) && !ID_TAG_RE.test(l));
+    const kept = pendingLines.slice(start, end).filter(l => !TREE_TAG_RE.test(l) && !TREE_FOLDER_RE.test(l) && !ID_TAG_RE.test(l) && !TYPE_TAG_RE.test(l));
     if (kept.length === 0) return undefined;
     return kept.map(l => l.replace(/^\s*\/\/\s?/, '')).join('\n');
 }
@@ -1233,24 +1235,27 @@ export function parseEventHandlersFromFile(fileContent: string): EventHandlerEnt
     const handlerStart = /^\s*(ON[A-Z0-9_]*)\s*(?:\([^)]*\))?\s*(?:\/\/\s*(.*))?\s*$/;
     // `// @id:` / `// @tree:` tags sit above a handler's first header; collect them by header line
     // up front so a tag is never lost when the previous handler's body had no terminator.
-    const meta = new Map<number, { uid?: string; folder?: string }>();
+    const meta = new Map<number, { uid?: string; folder?: string; type?: string }>();
     {
         let uid: string | undefined;
         let folder: string | undefined;
+        let type: string | undefined;
         lines.forEach((line, idx) => {
             const idTag = ID_TAG_RE.exec(line);
             if (idTag) { uid = idTag[1]; return; }
+            const typeTag = TYPE_TAG_RE.exec(line);
+            if (typeTag) { type = typeTag[1]; return; }
             if (TREE_FOLDER_RE.test(line)) return;
             const tag = TREE_TAG_RE.exec(line);
             if (tag) { folder = PARENT_REF_RE.test(tag[1]) ? undefined : (normalizeFolderPath(tag[1]) || undefined); return; }
             if (handlerStart.test(line)) {
-                if (idx === 0 || !handlerStart.test(lines[idx - 1])) meta.set(idx, { uid, folder });
-                uid = undefined; folder = undefined;
+                if (idx === 0 || !handlerStart.test(lines[idx - 1])) meta.set(idx, { uid, folder, type });
+                uid = undefined; folder = undefined; type = undefined;
                 return;
             }
             const t = line.trim();
             if (t === '' || t.startsWith('//')) return;
-            uid = undefined; folder = undefined;
+            uid = undefined; folder = undefined; type = undefined;
         });
     }
     let pendingLines: string[] = [];
@@ -1271,8 +1276,17 @@ export function parseEventHandlersFromFile(fileContent: string): EventHandlerEnt
             }
             const { body, next } = scanBlockBody(lines, j, handlerStart);
             i = next;
-            const text = body ? `${headerLines.join('\n')}\n${body}` : headerLines.join('\n');
-            out.push({ command, text, name, comment, ...(placed?.uid ? { uid: placed.uid } : {}), ...(placed?.folder ? { folder: placed.folder } : {}) });
+            let text = body ? `${headerLines.join('\n')}\n${body}` : headerLines.join('\n');
+            let type = placed?.type;
+            // Move the old in-body marker to the tag; a line holding nothing else goes with it.
+            if (text.split('\n').some(l => LEGACY_SENSOR_ACTIVE_RE.test(l))) {
+                type ??= 'sensor-active';
+                text = text.split('\n').flatMap(l => {
+                    const kept = l.replace(LEGACY_SENSOR_ACTIVE_RE, '');
+                    return kept === l || kept.trim() ? [kept] : [];
+                }).join('\n');
+            }
+            out.push({ command, text, name, comment, ...(placed?.uid ? { uid: placed.uid } : {}), ...(placed?.folder ? { folder: placed.folder } : {}), ...(type ? { type } : {}) });
             continue;
         }
         pendingLines.push(lines[i]);
@@ -1296,7 +1310,7 @@ export function newEventHandlerUid(taken: Set<string>): string {
 export function serializeEventHandlersToFile(handlers: EventHandlerEntry[], folders: string[] = []): string {
     const decls = serializeFolderDecls(handlers, folders);
     const body = handlers.map(h => {
-        const tagBlock = [...folderTagLines(h.folder), ...(h.uid ? [`// @id: ${h.uid}`] : [])];
+        const tagBlock = [...folderTagLines(h.folder), ...(h.uid ? [`// @id: ${h.uid}`] : []), ...(h.type ? [`// @type: ${h.type}`] : [])];
         const tags = tagBlock.length ? tagBlock.join('\n') + '\n' : '';
         const commentBlock = h.comment && h.comment.trim()
             ? h.comment.trim().split('\n').map(l => `// ${l}`).join('\n') + '\n'
@@ -1686,6 +1700,9 @@ const TREE_TAG_RE = /^\s*\/\/\s*@tree:\s*(.*?)\s*$/;
 const TREE_FOLDER_RE = /^\s*\/\/\s*@tree-folder:\s*(.*?)\s*$/;
 /** `// @id: <token>` - a unique, stable identity for an entry that has no id of its own (event handlers). */
 const ID_TAG_RE = /^\s*\/\/\s*@id:\s*(\S+)\s*$/;
+const TYPE_TAG_RE = /^\s*\/\/\s*@type:\s*(\S+)\s*$/;
+/** How "On sensor active" was recorded before `// @type:` — a comment inside the block. */
+const LEGACY_SENSOR_ACTIVE_RE = /[ \t]*\/\/ Added as "On sensor active".*$/;
 const TURNOUT_CALL_RE = /(?:SERVO_|PIN_|VIRTUAL_)?TURNOUTL?\s*\(\s*(\d+)/;
 const PARENT_REF_RE = /^#\s*(\d+)$/;
 

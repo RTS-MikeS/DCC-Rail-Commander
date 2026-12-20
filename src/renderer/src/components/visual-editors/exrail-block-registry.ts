@@ -2258,13 +2258,8 @@ const BASE_BLOCK_REGISTRY: BlockTypeDef[] = [
         emit: (p) => `ONBUTTON(${p.sensorId})`,
         helpUrl: 'https://dcc-ex.com/mkdocs-test/products/ex-commandstation/exrail/command-list/#onbuttonvpin',
     },
-    // A pure Add-menu convenience, not a distinct EXRAIL command: emit() below produces literal
-    // `ONBUTTON(...)` text, and parseEventHandlerBlock() (exrail-block-compiler.ts) resolves a
-    // block's face purely from that literal command word, so the Blocks canvas re-renders this
-    // as the real 'ONBUTTON' entry ("On button pressed") the moment it's shown — immediately after
-    // adding, not just after a save/reload. `seedComment` compensates: addEventHandler() attaches
-    // it as a Blockly comment bubble on the seed body's DONE block, so the "added as On sensor
-    // active" framing survives even though the hat block itself reverts — see BlockTypeDef.seedComment.
+    // A helper, not a distinct EXRAIL command: emit() below produces literal `ONBUTTON(...)` text.
+    // `typeTag` is what marks a block as this one rather than 'ONBUTTON' when it's read back.
     {
         id: 'ONSENSORACTIVE',
         shape: 'hat',
@@ -2278,7 +2273,7 @@ const BASE_BLOCK_REGISTRY: BlockTypeDef[] = [
         params: [{ name: 'sensorId', label: 'Sensor', kind: 'sensorRef' }],
         isAvailable: hasSensors,
         emit: (p) => `ONBUTTON(${p.sensorId})`,
-        seedComment: 'Added as "On sensor active" — a logical helper for ONBUTTON, which is what this actually compiles to.',
+        typeTag: 'sensor-active',
         helpUrl: 'https://dcc-ex.com/mkdocs-test/products/ex-commandstation/exrail/command-list/#onbuttonvpin',
     },
     {

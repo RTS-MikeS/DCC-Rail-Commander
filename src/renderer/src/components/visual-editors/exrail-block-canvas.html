@@ -4,7 +4,7 @@
             Couldn't load this body into Blocks mode: ${parseError}
         </div>
         <div class="flex items-center justify-start gap-2 px-3 py-1.5 border-b border-gray-200 dark:border-white/10 shrink-0">
-            <button type="button" click.trigger="toggleEditing()" data-testid="exrail-edit-toggle"
+            <button type="button" click.trigger="toggleEditing()" data-testid="exrail-edit-toggle" disabled.bind="parseError"
                 class="px-2.5 py-1 rounded text-xs font-medium"
                 class.bind="editing ? 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300' : 'bg-blue-600 text-white'">
                 ${editing ? 'Done editing' : 'Edit'}

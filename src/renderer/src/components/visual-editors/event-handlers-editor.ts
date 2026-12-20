@@ -5,7 +5,7 @@ import { confirmAction } from '../../utils/confirm-action'
 import { Splitter } from '@syncfusion/ej2-layouts'
 import { ConfigEditorState } from '../../models/config-editor-state'
 import { newEventHandlerUid, type EventHandlerEntry } from '../../utils/myAutomationParser'
-import { definedTracksFor, parseEventHandlerBlock } from './exrail-block-compiler'
+import { compileEventHandlerBlock, definedTracksFor, eventHatId, exrailBodiesEquivalent, parseEventHandlerBlock } from './exrail-block-compiler'
 import { neoPixelRanges } from '../../config/hal-devices'
 import type { BlockTypeDef, DefinedObjects } from './exrail-block-compiler'
 import { BLOCK_REGISTRY } from './exrail-block-registry'
@@ -44,7 +44,7 @@ export class EventHandlersEditorCustomElement {
     private _userChoseTab = false
     rawEditor: any = null
     /** Ref to the mounted exrail-block-canvas — reused across handler selections, so a selection change must explicitly push the new text into it (see reload()'s own doc comment on exrail-block-canvas.ts). */
-    blockCanvas: { reload(body: string, edit?: boolean): void; refreshSize(): void } | null = null
+    blockCanvas: { reload(body: string, edit?: boolean, kind?: string): void; refreshSize(): void } | null = null
     /** Ref to the per-row Raw Monaco editor — reused across row selections via switchModel(). */
     rowRawEditor: { flush(): string; switchModel(filename: string, value: string): void } | null = null
 
@@ -123,14 +123,21 @@ export class EventHandlersEditorCustomElement {
     }
 
     canUseBlocks(h: EventHandlerEntry): boolean {
-        return parseEventHandlerBlock(h.text, BLOCK_REGISTRY).ok
+        const result = parseEventHandlerBlock(h.text, BLOCK_REGISTRY)
+        // Same test the canvas applies: a parse that can't be written back unchanged isn't usable.
+        return result.ok && exrailBodiesEquivalent(h.text, compileEventHandlerBlock(result.graph, BLOCK_REGISTRY))
+    }
+
+    /** Which block draws this handler — see EventHandlerEntry.type. */
+    hatId(h: EventHandlerEntry): string {
+        return eventHatId(h.command, h.type, BLOCK_REGISTRY)
     }
 
     /** Friendly list-row label — the user's own `name` (see EventHandlerEntry.name) when set, otherwise
      *  derived live from the registry's `label` plus the header line's own args, e.g. "On sensor changed (200)". */
     getDisplayName(h: EventHandlerEntry): string {
         if (h.name && h.name.trim()) return h.name.trim()
-        const def = BLOCK_REGISTRY.find((b) => b.id === h.command)
+        const def = BLOCK_REGISTRY.find((b) => b.id === this.hatId(h))
         const headerLine = h.text.split('\n')[0] ?? h.command
         const argsMatch = headerLine.match(/\(([^)]*)\)/)
         const args = argsMatch ? argsMatch[1].trim() : ''
@@ -170,10 +177,11 @@ export class EventHandlersEditorCustomElement {
     selectEntry(idx: number): void {
         this.newlyAdded = false
         this.rowRawEditor?.flush()
-        this.selectedIndex = idx
         const h = this.state.eventHandlers[idx]
-        this.blockCanvas?.reload(h?.text ?? '')
+        // Before selectedIndex: a Raw editor created by the selection change seeds itself from this.
         this.rowRawSnapshot = h?.text ?? ''
+        this.selectedIndex = idx
+        this.blockCanvas?.reload(h?.text ?? '', false, h ? this.hatId(h) : undefined)
         this.rowRawEditor?.switchModel(this.rowRawFilename, this.rowRawSnapshot)
     }
 
@@ -253,7 +261,23 @@ export class EventHandlersEditorCustomElement {
 
     setTab(t: 'visual' | 'raw') {
         this._userChoseTab = true
+        const from = this.activeTab
+        this.flushPending()
+        if (t === 'raw' && from !== 'raw') this._selectedUid = this.selectedHandler?.uid
         this._applyTab(t)
+        if (t === 'visual' && from === 'raw') this._reselectAfterRawEdit()
+    }
+
+    private _selectedUid: string | undefined
+
+    /** Whole-file Raw edits can add, remove or reorder handlers, so the index and the content
+     *  mounted in the row editors may now belong to a different one. */
+    private _reselectAfterRawEdit(): void {
+        if (this.selectedIndex === null) return
+        const handlers = this.state.eventHandlers
+        const byUid = this._selectedUid ? handlers.findIndex(h => h.uid === this._selectedUid) : -1
+        if (handlers.length === 0) this.selectedIndex = null
+        else this.selectEntry(byUid >= 0 ? byUid : Math.min(this.selectedIndex, handlers.length - 1))
     }
 
     private _applyDefaultViewIfUnset(): void {
@@ -277,12 +301,8 @@ export class EventHandlersEditorCustomElement {
     /**
      * Adds a new entry for the currently-picked Add selection, seeded with default field values
      * (mirrors how a freshly-dragged toolbox block gets its ref-kind params seeded — see
-     * defaultFieldsFor()) and a `DONE` body. When `def.seedComment` is set (see its own doc comment
-     * on BlockTypeDef), the DONE line carries it as a trailing `// comment` — the ordinary per-
-     * statement comment mechanism already renders that as a Blockly comment bubble and round-trips
-     * it through save/reload, which is how a helper hat like ONSENSORACTIVE keeps a visible trace
-     * of what was actually picked even though its own block face immediately reverts to whatever
-     * real command it emits.
+     * defaultFieldsFor()) and a `DONE` body. A helper hat (def.typeTag) is stored as the command
+     * it emits plus a `type`, the same shape it has when read back from the file.
      */
     /** Tree header "+": pick which handler to add, then add it (remembering the pick for next time). */
     openAddDialog = async (): Promise<void> => {
@@ -308,22 +328,24 @@ export class EventHandlersEditorCustomElement {
         for (const p of def.params) {
             if (fullParamValues[p.name] === undefined) fullParamValues[p.name] = p.kind === 'number' ? 0 : ''
         }
-        const doneLine = def.seedComment ? `DONE // ${def.seedComment}` : 'DONE'
-        const text = `${def.emit(fullParamValues)}\n${doneLine}`
+        const header = def.emit(fullParamValues)
+        const text = `${header}\nDONE`
+        const command = def.typeTag ? header.slice(0, header.indexOf('(')) : def.id
         const folder = this._newEntryFolder()
         const uid = newEventHandlerUid(new Set(this.state.eventHandlers.flatMap(h => (h.uid ? [h.uid] : []))))
-        this.state.eventHandlers = [...this.state.eventHandlers, { command: def.id, text, uid, ...(folder ? { folder } : {}) }]
+        this.state.eventHandlers = [...this.state.eventHandlers, { command, text, uid, ...(def.typeTag ? { type: def.typeTag } : {}), ...(folder ? { folder } : {}) }]
         this.state.syncAll()
         const newIndex = this.state.eventHandlers.length - 1
-        this.selectedIndex = newIndex
-        this.newlyAdded = true
-        this.blockCanvas?.reload(text, true)
         this.rowRawSnapshot = text
+        this.newlyAdded = true
+        this.selectedIndex = newIndex
+        this.blockCanvas?.reload(text, true, def.id)
         this.rowRawEditor?.switchModel(this.rowRawFilename, this.rowRawSnapshot)
     }
 
     async removeEventHandler(idx: number, event?: Event): Promise<void> {
         event?.stopPropagation()
+        this.rowRawEditor?.flush()
         const entry = this.state.eventHandlers[idx]
         if (!entry) return
         if (!(await confirmAction(this.dialogService, `Delete "${this.getDisplayName(entry)}"?`, 'Are you sure you want to remove this event handler?'))) return
@@ -333,7 +355,7 @@ export class EventHandlersEditorCustomElement {
             this.newlyAdded = false
             this.selectedIndex = this.state.eventHandlers.length > 0 ? Math.min(idx, this.state.eventHandlers.length - 1) : null
             const h = this.selectedHandler
-            this.blockCanvas?.reload(h?.text ?? '')
+            this.blockCanvas?.reload(h?.text ?? '', false, h ? this.hatId(h) : undefined)
             this.rowRawSnapshot = h?.text ?? ''
             this.rowRawEditor?.switchModel(this.rowRawFilename, this.rowRawSnapshot)
         } else if (this.selectedIndex !== null && idx < this.selectedIndex) {

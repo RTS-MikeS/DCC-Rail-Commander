@@ -112,7 +112,10 @@ export class AutomationsEditorCustomElement {
      * description and trailing `// comment` on that first line are round-tripped.
      */
     get selectedAutomationText(): string {
-        const a = this.selectedAutomation
+        return this._textOf(this.selectedAutomation)
+    }
+
+    private _textOf(a: AutomationEntry | null | undefined): string {
         if (!a) return ''
         const comment = a.comment && a.comment.trim() ? ` // ${a.comment.trim()}` : ''
         return `AUTOMATION(${a.id}, "${a.description ?? ''}")${comment}\n${a.body ?? ''}`
@@ -181,9 +184,10 @@ export class AutomationsEditorCustomElement {
         // switchModel() below also flushes, but only after selectedId has already moved,
         // which would misattribute the old row's edit to the new one via onRowRawChange.
         this.rowRawEditor?.flush()
+        // Before selectedId: a Raw editor created by the selection change seeds itself from this.
+        this.rowRawSnapshot = this._textOf(a)
         this.selectedId = a.id
         this.blockCanvas?.reload(a.body)
-        this.rowRawSnapshot = this.selectedAutomationText
         this.rowRawEditor?.switchModel(this.rowRawFilename, this.rowRawSnapshot)
     }
 
@@ -242,7 +246,11 @@ export class AutomationsEditorCustomElement {
 
     setTab(t: 'visual' | 'raw') {
         this._userChoseTab = true
+        const from = this.activeTab
+        this.flushPending()
         this._applyTab(t)
+        // A whole-file Raw edit leaves the row editors holding the old content.
+        if (t === 'visual' && from === 'raw' && this.selectedAutomation) this.selectEntry(this.selectedAutomation)
     }
 
     /** Applies the current default-editor-view preference, unless the user has already picked a tab for this file this session. Called from attached() on every visit — see there for why. */
@@ -314,6 +322,8 @@ export class AutomationsEditorCustomElement {
             if (!result.ok) {
                 this.toastService.show({ title: 'Alias Error', content: result.reason, cssClass: 'e-toast-warning' })
             }
+            // The tree's missing-alias dot is only re-evaluated for a replaced entry.
+            this.state.automations = this.state.automations.map((v) => (v.id === automationId ? { ...v } : v))
         }
     }
 

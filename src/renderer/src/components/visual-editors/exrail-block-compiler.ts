@@ -180,17 +180,10 @@ export interface BlockTypeDef {
      */
     triggerMarkerFor?: string
     /**
-     * Only meaningful to the Event Handlers editor's "Add" menu (event-handlers-editor.ts's
-     * addEventHandler()) — never read by parseEventHandlerBlock()/compileEventHandlerBlock() or the
-     * toolbox. Set on a helper hat whose `emit()` produces another real command's literal text (e.g.
-     * ONSENSORACTIVE emitting `ONBUTTON(...)`), so the Blocks canvas would otherwise silently render
-     * it as that other command's block with no trace of which Add-menu choice was actually picked —
-     * see parseEventHandlerBlock()'s command-word lookup, which can't tell them apart. addEventHandler()
-     * attaches this text as a trailing `// comment` on the seed body's DONE line, which the ordinary
-     * per-statement comment mechanism (splitTrailingComment()/commentLines() below) already carries
-     * through parse/compile/Blockly's comment-bubble round-trip with no other code changes needed.
+     * Set on a helper hat that emits the same command as another one (ONSENSORACTIVE emitting
+     * `ONBUTTON(...)`): the value stored in the entry's `// @type:` tag so it's drawn as this hat again.
      */
-    seedComment?: string
+    typeTag?: string
 }
 
 // ── Ref-kind param options ────────────────────────────────────────────────
@@ -876,6 +869,16 @@ export function exrailBodiesEquivalent(a: string, b: string): boolean {
 // ── Event-handler blocks: header-line-plus-body <-> graph ────────────────
 
 /**
+ * The hat to draw for a handler: the helper named by its `// @type:` tag if that helper really
+ * does emit this command, else the command itself.
+ */
+export function eventHatId(command: string, type: string | undefined, registry: BlockTypeDef[]): string {
+    const helper = type === undefined ? undefined : registry.find((def) => def.shape === 'hat' && def.typeTag === type
+        && def.emit({}).startsWith(`${command}(`))
+    return helper?.id ?? command
+}
+
+/**
  * Parses a full event-handler block — header line (`ONSENSOR(200)`) *and* body, unlike
  * `parseBody()` which only ever receives the post-header body text for ROUTE/SEQUENCE (their
  * id/description live in RouteEntry/SequenceEntry, not the block). A param-flavored hat
@@ -885,7 +888,7 @@ export function exrailBodiesEquivalent(a: string, b: string): boolean {
  * the unchanged `parseBody()` and overwrites its (always-`{}`) hat paramValues with the parsed
  * header args. See exrail-block-canvas.ts's `_loadGraph()`, the only caller.
  */
-export function parseEventHandlerBlock(fullText: string, registry: BlockTypeDef[]): ParseResult {
+export function parseEventHandlerBlock(fullText: string, registry: BlockTypeDef[], hatId?: string): ParseResult {
     const registryById = new Map(registry.map((b) => [b.id, b]))
     // Trigger-marker block types (see BlockTypeDef.triggerMarkerFor), keyed by the ON* command
     // their header line reuses (e.g. 'ONTHROW' -> the 'ONTHROW__ALSO' marker's own def).
@@ -935,7 +938,12 @@ export function parseEventHandlerBlock(fullText: string, registry: BlockTypeDef[
     if (!bodyResult.ok) return bodyResult
 
     const hatNode = bodyResult.graph.nodes.find((n) => n.id === bodyResult.graph.hatNodeId)
-    if (hatNode) hatNode.info.paramValues = parsed.values
+    if (hatNode) {
+        hatNode.info.paramValues = parsed.values
+        // `hatId` picks a helper hat; ignored if the header no longer matches what it emits.
+        const helper = hatId ? registryById.get(hatId) : undefined
+        if (helper?.typeTag && helper.emit({}).startsWith(`${command}(`)) hatNode.info.blockTypeId = helper.id
+    }
 
     if (markerNodes.length > 0) {
         const { graph } = bodyResult

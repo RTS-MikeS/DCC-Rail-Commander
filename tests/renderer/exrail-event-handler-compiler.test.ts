@@ -12,7 +12,9 @@ vi.mock('monaco-editor', () => ({
 import {
     parseEventHandlerBlock,
     compileEventHandlerBlock,
+    eventHatId,
 } from '../../src/renderer/src/components/visual-editors/exrail-block-compiler'
+import { parseEventHandlersFromFile, serializeEventHandlersToFile } from '../../src/renderer/src/utils/myAutomationParser'
 import type { DefinedObjects } from '../../src/renderer/src/components/visual-editors/exrail-block-compiler'
 import { BLOCK_REGISTRY } from '../../src/renderer/src/components/visual-editors/exrail-block-registry'
 import { registerExrailBlocks, setWorkspaceDefined } from '../../src/renderer/src/components/visual-editors/exrail-blockly-blocks'
@@ -211,5 +213,48 @@ describe('event-handler hat through the Blockly bridge', () => {
         } finally {
             workspace.dispose()
         }
+    })
+})
+
+describe('helper hat "On sensor active" round trip', () => {
+    const legacy = 'Added as "On sensor active" — a logical helper for ONBUTTON, which is what this actually compiles to.'
+
+    it('is chosen by the @type tag, and compiles to plain ONBUTTON with nothing added', () => {
+        const [entry] = parseEventHandlersFromFile('// @type: sensor-active\nONBUTTON(5) // Siding\nTHROW(1)\nDONE')
+        expect(entry).toMatchObject({ command: 'ONBUTTON', type: 'sensor-active', name: 'Siding', text: 'ONBUTTON(5)\nTHROW(1)\nDONE' })
+        expect(entry.comment).toBeUndefined()
+        const result = parseEventHandlerBlock(entry.text, BLOCK_REGISTRY, eventHatId(entry.command, entry.type, BLOCK_REGISTRY))
+        if (!result.ok) throw new Error(result.reason)
+        expect(result.graph.nodes.find(n => n.id === result.graph.hatNodeId)!.info.blockTypeId).toBe('ONSENSORACTIVE')
+        expect(compileEventHandlerBlock(result.graph, BLOCK_REGISTRY)).toBe(entry.text)
+    })
+
+    it('survives a whole-file round trip, without disturbing the neighbouring handlers', () => {
+        const file = '// @id: aaaaaa\nONBUTTON(1)\nDONE\n\n// @id: bbbbbb\n// @type: sensor-active\n// a note\nONBUTTON(2)\nDONE\n\n// @id: cccccc\nONBUTTON(3)\nDONE'
+        const entries = parseEventHandlersFromFile(file)
+        expect(entries.map(e => e.type)).toEqual([undefined, 'sensor-active', undefined])
+        expect(serializeEventHandlersToFile(entries)).toBe(file)
+    })
+
+    it.each([
+        [`ONBUTTON(5)\nDONE // ${legacy}`, 'ONBUTTON(5)\nDONE'],
+        [`ONBUTTON(5)\n// ${legacy}\nTHROW(1)\nDONE`, 'ONBUTTON(5)\nTHROW(1)\nDONE'],
+        [`ONBUTTON(5)\nTHROW(1) // ${legacy}\nDONE`, 'ONBUTTON(5)\nTHROW(1)\nDONE'],
+    ])('moves the old comment marker in %j to the tag', (file, text) => {
+        const entries = parseEventHandlersFromFile(file)
+        expect(entries).toMatchObject([{ type: 'sensor-active', text }])
+        const saved = serializeEventHandlersToFile(entries)
+        expect(saved).toBe(`// @type: sensor-active\n${text}`)
+        expect(parseEventHandlersFromFile(saved)).toEqual(entries)
+    })
+
+    it('leaves other handlers and comments alone', () => {
+        const [entry] = parseEventHandlersFromFile('ONBUTTON(5)\nDONE // sensor active')
+        expect(entry.type).toBeUndefined()
+        expect(entry.text).toBe('ONBUTTON(5)\nDONE // sensor active')
+    })
+
+    it('ignores the tag when the command no longer matches', () => {
+        expect(eventHatId('ONSENSOR', 'sensor-active', BLOCK_REGISTRY)).toBe('ONSENSOR')
     })
 })

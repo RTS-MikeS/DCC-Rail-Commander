@@ -106,7 +106,10 @@ export class SequencesEditorCustomElement {
      * round-tripped (see SequenceEntry.description/.comment).
      */
     get selectedSequenceText(): string {
-        const s = this.selectedSequence
+        return this._textOf(this.selectedSequence)
+    }
+
+    private _textOf(s: SequenceEntry | null | undefined): string {
         if (!s) return ''
         const commentBlock = s.comment && s.comment.trim()
             ? s.comment.trim().split('\n').map((l) => `// ${l}`).join('\n') + '\n'
@@ -183,9 +186,10 @@ export class SequencesEditorCustomElement {
         // switchModel() below also flushes, but only after selectedId has already moved,
         // which would misattribute the old row's edit to the new one via onRowRawChange.
         this.rowRawEditor?.flush()
+        // Before selectedId: a Raw editor created by the selection change seeds itself from this.
+        this.rowRawSnapshot = this._textOf(s)
         this.selectedId = s.id
         this.blockCanvas?.reload(s.body)
-        this.rowRawSnapshot = this.selectedSequenceText
         this.rowRawEditor?.switchModel(this.rowRawFilename, this.rowRawSnapshot)
     }
 
@@ -244,7 +248,11 @@ export class SequencesEditorCustomElement {
 
     setTab(t: 'visual' | 'raw') {
         this._userChoseTab = true
+        const from = this.activeTab
+        this.flushPending()
         this._applyTab(t)
+        // A whole-file Raw edit leaves the row editors holding the old content.
+        if (t === 'visual' && from === 'raw' && this.selectedSequence) this.selectEntry(this.selectedSequence)
     }
 
     /** Applies the current default-editor-view preference, unless the user has already picked a tab for this file this session. Called from attached() on every visit — see there for why. */
@@ -367,6 +375,8 @@ export class SequencesEditorCustomElement {
             if (!result.ok) {
                 this.toastService.show({ title: 'Alias Error', content: result.reason, cssClass: 'e-toast-warning' })
             }
+            // The tree's missing-alias dot is only re-evaluated for a replaced entry.
+            this.state.sequences = this.state.sequences.map((v) => (v.id === sequenceId ? { ...v } : v))
         }
     }
 }

@@ -103,7 +103,7 @@ describe('EventHandlersEditorCustomElement.addEventHandler', () => {
         expect(state.eventHandlers).toMatchObject([{ command: 'ONRAILSYNCON', text: 'ONRAILSYNCON\nDONE' }])
         expect(state.syncAll).toHaveBeenCalled()
         expect(editor.selectedIndex).toBe(0)
-        expect(editor.blockCanvas.reload).toHaveBeenCalledWith('ONRAILSYNCON\nDONE', true)
+        expect(editor.blockCanvas.reload).toHaveBeenCalledWith('ONRAILSYNCON\nDONE', true, 'ONRAILSYNCON')
     })
 
     it('seeds a number param to 0 when nothing else provides a default', () => {
@@ -117,20 +117,18 @@ describe('EventHandlersEditorCustomElement.addEventHandler', () => {
         expect(state.eventHandlers).toMatchObject([{ command: 'ONBLOCKENTER', text: 'ONBLOCKENTER(0)\nDONE' }])
     })
 
-    it('attaches ONSENSORACTIVE.seedComment as a trailing comment on the seed DONE line, sensors gated on', () => {
-        const state = { eventHandlers: [], roster: [], turnouts: [], sensors: [{ id: 100, description: '' }], signals: [], routes: [], sequences: [], aliases: [], hasStackedMotorShield: false, halDevices: [], syncAll: vi.fn() } as unknown as ConfigEditorState
-        const editor = Object.create(EventHandlersEditorCustomElement.prototype) as EventHandlersEditorCustomElement
-        Object.assign(editor, { state, addSelection: 'ONSENSORACTIVE', blockCanvas: { reload: vi.fn(), refreshSize: vi.fn() }, rowRawEditor: { flush: vi.fn(), switchModel: vi.fn() } })
+    it('stores "On sensor active" as an ONBUTTON with a type, and draws it as the helper', () => {
+        const { editor, state } = makeEditor([])
+        ;(state as any).sensors = [{ id: 5 }]
+        const reload = vi.fn()
+        Object.assign(editor, { state, addSelection: 'ONSENSORACTIVE', blockCanvas: { reload, refreshSize: vi.fn() }, rowRawEditor: { flush: vi.fn(), switchModel: vi.fn() } })
 
         editor.addEventHandler()
 
-        const entry = (state.eventHandlers as EventHandlerEntry[])[0]
-        expect(entry.command).toBe('ONSENSORACTIVE')
-        expect(entry.text).toBe('ONBUTTON(100)\nDONE // Added as "On sensor active" — a logical helper for ONBUTTON, which is what this actually compiles to.')
-        // The comment round-trips through the ordinary per-statement mechanism, so the seeded body
-        // still parses into blocks even though the hat itself renders as ONBUTTON — see
-        // exrail-block-registry.ts's seedComment doc comment.
-        expect(editor.canUseBlocks(entry)).toBe(true)
+        const entry = state.eventHandlers[0]
+        expect(entry).toMatchObject({ command: 'ONBUTTON', type: 'sensor-active', text: 'ONBUTTON(5)\nDONE' })
+        expect(editor.getDisplayName(entry)).toBe('On sensor active (5)')
+        expect(reload).toHaveBeenCalledWith(entry.text, true, 'ONSENSORACTIVE')
     })
 })
 
@@ -212,5 +210,56 @@ describe('EventHandlersEditorCustomElement.flushPending', () => {
 
         expect(rawFlush).toHaveBeenCalled()
         expect(rowFlush).toHaveBeenCalled()
+    })
+})
+
+describe('EventHandlersEditorCustomElement - editing one handler never touches another', () => {
+    const entries = (): EventHandlerEntry[] => [
+        { command: 'ONTHROW', uid: 'aaaaaa', text: 'ONTHROW(1)\nCLOSE(2)\nDONE' },
+        { command: 'ONCLOSE', uid: 'bbbbbb', text: 'ONCLOSE(1)\nTHROW(2)\nDONE' },
+        { command: 'ONTHROW', uid: 'cccccc', text: 'ONTHROW(3)\nFROBNICATE(1)' },
+    ]
+
+    it('updateHandlerText changes only the addressed entry', () => {
+        for (let target = 0; target < 3; target++) {
+            const { editor, state } = makeEditor(entries())
+            editor.updateHandlerText(target, 'ONTHROW(9)\nDONE')
+            state.eventHandlers.forEach((h, i) => expect(h.text).toBe(i === target ? 'ONTHROW(9)\nDONE' : entries()[i].text))
+        }
+    })
+
+    it('has the new content ready before the selection moves, so a Raw editor created by it is not seeded with the old one', () => {
+        const { editor } = makeEditor(entries())
+        const seen: string[] = []
+        let index: number | null = null
+        Object.defineProperty(editor, 'selectedIndex', { get: () => index, set: (v: number) => { index = v; seen.push(editor.rowRawSnapshot) } })
+        editor.selectEntry(0)
+        editor.selectEntry(2)
+        expect(seen).toEqual([entries()[0].text, entries()[2].text])
+    })
+
+    it('flushes a pending Raw edit into the outgoing handler before switching', () => {
+        const { editor, state } = makeEditor(entries())
+        editor.selectedIndex = 0
+        editor.rowRawEditor = { flush: () => { editor.applyRowRawChange('ONTHROW(1)\nDONE'); return '' }, switchModel: vi.fn() }
+        editor.selectEntry(1)
+        expect(state.eventHandlers.map(h => h.text)).toEqual(['ONTHROW(1)\nDONE', entries()[1].text, entries()[2].text])
+    })
+
+    it('treats a body the blocks would rewrite as Raw-only', () => {
+        const { editor } = makeEditor([])
+        expect(editor.canUseBlocks({ command: 'ONTHROW', text: 'ONTHROW(1)\nDONE\n// dangling' })).toBe(false)
+    })
+
+    it('follows the same handler after a whole-file Raw edit reorders the list', () => {
+        const { editor, state } = makeEditor(entries())
+        const reload = vi.fn()
+        editor.blockCanvas = { reload, refreshSize: vi.fn() }
+        editor.selectedIndex = 0
+        editor.setTab('raw')
+        state.eventHandlers = [entries()[1], entries()[0]]
+        editor.setTab('visual')
+        expect(editor.selectedIndex).toBe(1)
+        expect(reload).toHaveBeenLastCalledWith(entries()[0].text, false, 'ONTHROW')
     })
 })

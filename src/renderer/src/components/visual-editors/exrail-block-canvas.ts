@@ -129,6 +129,11 @@ export class ExrailBlockCanvasCustomElement {
     private _unsubBlocklySounds: (() => void) | null = null
     private _changeListener: ((e: Blockly.Events.Abstract) => void) | null = null
     private _suppressChange = false
+    /** Compiled text of the workspace as last loaded/committed. Only a difference from this is a
+     *  real edit: Blockly delivers its events asynchronously, after `_suppressChange` is already
+     *  back to false, so loading an entry would otherwise write back into the host. */
+    private _baseline = ''
+    private _loadCount = 0
     private _detached = false
     private splitterObj: Splitter | null = null
 
@@ -235,7 +240,9 @@ export class ExrailBlockCanvasCustomElement {
      * already-mounted canvas. Clears the workspace's blocks rather than disposing/re-injecting the
      * whole Blockly instance, so the toolbox/flyout chrome isn't rebuilt on every row switch.
      */
-    reload(body: string, edit = false): void {
+    reload(body: string, edit = false, kind = this.kind): void {
+        // Passed in because the host's `kind` binding hasn't necessarily caught up yet.
+        this.kind = kind
         this.initialBody = body
         this.parseError = null
         const wantEditing = edit || body.trim() === ''
@@ -248,6 +255,7 @@ export class ExrailBlockCanvasCustomElement {
         }
         this.workspace.clear()
         this._loadInto(this.workspace)
+        if (this._leaveEditModeOnParseError()) return
         // clear()/reload never itself resizes the container, but re-forces Blockly's own cached
         // metrics (scrollbar geometry, zoom-control position) to match it regardless — cheap
         // insurance against the same staleness the visibility observer above guards against, in
@@ -344,6 +352,7 @@ export class ExrailBlockCanvasCustomElement {
             onAliasChange: (alias) => this.onAliasChange?.(alias),
         })
         this._loadInto(this.workspace)
+        if (this._leaveEditModeOnParseError()) return
 
         this._changeListener = (e: Blockly.Events.Abstract) => this._onWorkspaceEvent(e)
         this.workspace.addChangeListener(this._changeListener)
@@ -376,6 +385,16 @@ export class ExrailBlockCanvasCustomElement {
         })
     }
 
+    /** A body the blocks can't represent is shown as an empty hat, so it must not be editable
+     *  here: anything saved from that stand-in would replace the real body. Rebuilds read-only. */
+    private _leaveEditModeOnParseError(): boolean {
+        if (!this.parseError || !this.editing) return false
+        this._teardownWorkspace()
+        this.editing = false
+        this._build()
+        return true
+    }
+
     private _loadInto(workspace: Blockly.WorkspaceSvg): void {
         const graph = this._loadGraph()
         this._suppressChange = true
@@ -392,7 +411,13 @@ export class ExrailBlockCanvasCustomElement {
         } finally {
             this._suppressChange = false
         }
-        this._refreshOutput()
+        this._baseline = this._refreshOutput()
+        // Rewrite ids that now have an alias. Deferred so the host's callbacks are bound to the
+        // entry just loaded, and dropped if another load has happened in the meantime.
+        const load = ++this._loadCount
+        queueMicrotask(() => {
+            if (load === this._loadCount && !this._detached) this._normalizeExistingBlocks()
+        })
     }
 
     /** Pushes `headerId`/`headerAlias` onto the hat block's editable fields — called after
@@ -461,7 +486,7 @@ export class ExrailBlockCanvasCustomElement {
         // that bindable's own doc comment — so they parse through parseEventHandlerBlock() instead
         // of parseBody(), which only ever expects post-header body text.
         const result = this._isParamFlavoredHat()
-            ? parseEventHandlerBlock(this.initialBody, BLOCK_REGISTRY)
+            ? parseEventHandlerBlock(this.initialBody, BLOCK_REGISTRY, this.kind)
             : parseBody(this.initialBody, this.kind, BLOCK_REGISTRY)
         if (!result.ok) {
             this.parseError = result.reason
@@ -501,10 +526,13 @@ export class ExrailBlockCanvasCustomElement {
     }
 
     private _commitNow(): void {
-        if (!this.workspace) return
+        if (!this.workspace || this.parseError) return
         const text = this._refreshOutput()
+        if (text === this._baseline) return
+        this._baseline = text
         if (this._isParamFlavoredHat()) {
-            this.onFullTextChange?.(text)
+            // A handler with no body at all would fall through into whichever one follows it in the file.
+            this.onFullTextChange?.(text.trim().includes('\n') ? text : `${text.trim()}\nDONE`)
         } else {
             this.onBodyChange?.(text)
         }
@@ -557,7 +585,7 @@ export class ExrailBlockCanvasCustomElement {
      * by id).
      */
     private _normalizeExistingBlocks(): void {
-        if (!this.workspace || !this.defined) return
+        if (!this.workspace || !this.defined || this.parseError) return
         const defined = this.defined
         const byId = new Map(BLOCK_REGISTRY.map((b) => [b.id, b]))
         let changed = false
