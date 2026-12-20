@@ -112,9 +112,8 @@ export class UpdateDialog implements IDialogCustomElementViewModel {
         void this.$dialog.cancel()
     }
 
-    async install(): Promise<void> {
-        const installing = await this.updater.installAndRestart()
-        if (installing) void this.$dialog.ok()
+    install(): void {
+        void this.updater.installAndRestart()
     }
 
     later(): void {

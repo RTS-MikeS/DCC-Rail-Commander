@@ -13,6 +13,9 @@ const STARTUP_CHECK_DELAY_MS = 5000
 /** How often a long-running session re-checks for a release published after launch. */
 const PERIODIC_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000
 
+/** If the app is somehow still running this long after asking to install, give the dialog back. */
+const RESTART_GIVE_UP_MS = 30_000
+
 /**
  * Renderer side of app self-update. The main process owns the actual lifecycle (AppUpdaterService);
  * this mirrors its state for binding, runs the once-per-launch background check, and decides when
@@ -26,6 +29,8 @@ export class UpdaterService {
     state: UpdateState = { status: 'unsupported' }
     readonly appVersion = __APP_VERSION__
     autoCheck = true
+    /** True from the moment the user commits to restarting until the app quits. */
+    restarting = false
 
     private dialogOpen = false
     private unsubscribe: (() => void) | null = null
@@ -99,9 +104,10 @@ export class UpdaterService {
 
     /**
      * Installing quits the app, so unsaved configuration changes get the same prompt as closing
-     * the window. Returns false if the user backed out.
+     * the window.
      */
-    async installAndRestart(): Promise<boolean> {
+    async installAndRestart(): Promise<void> {
+        if (this.restarting) return
         if (this.configEditorState.hasChanges) {
             const { dialog } = await this.dialogService.open({
                 component: () => import('../components/dialogs/confirm-dialog').then((m) => m.ConfirmDialog),
@@ -114,10 +120,19 @@ export class UpdaterService {
                 },
             })
             const result = await dialog.closed
-            if (result.status !== 'ok') return false
+            if (result.status !== 'ok') return
         }
-        await window.updater.install()
-        return true
+        // Quitting leaves the window unresponsive for a while, so say what's happening first.
+        this.restarting = true
+        try {
+            // Not a delay for reading: two frames is just enough for the notice to reach the screen.
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+            await window.updater.install()
+            setTimeout(() => (this.restarting = false), RESTART_GIVE_UP_MS)
+        } catch (err) {
+            this.restarting = false
+            throw err
+        }
     }
 
     async showUpdateDialog(): Promise<void> {

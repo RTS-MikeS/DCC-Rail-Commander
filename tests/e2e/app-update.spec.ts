@@ -56,8 +56,9 @@ test.describe('app update', () => {
         await expect(page.getByTestId('update-install')).toBeVisible({ timeout: 10_000 })
         await expect(page.getByTestId('update-dialog-title')).toHaveText('Update ready to install')
 
-        // The mock backend never actually quits; the dialog just closes once install is requested.
+        // The mock backend never actually quits, so the restart notice stays up.
         await page.getByTestId('update-install').click()
+        await expect(page.getByTestId('update-restarting')).toContainText('Restarting shortly')
         await expect(dialog).toBeHidden()
     })
 
