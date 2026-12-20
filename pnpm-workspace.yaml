@@ -14,3 +14,14 @@ onlyBuiltDependencies:
   - electron
   - esbuild
   - usb
+# `pnpm release --arm64` packages on an x64 PC, so the arm64 builds of platform-specific optional
+# dependencies (the `usb` native binding) have to be installed there too.
+supportedArchitectures:
+  os:
+    - current
+  cpu:
+    - current
+    - x64
+    - arm64
+patchedDependencies:
+  '@serialport/bindings-cpp@13.0.0': patches/@serialport__bindings-cpp@13.0.0.patch

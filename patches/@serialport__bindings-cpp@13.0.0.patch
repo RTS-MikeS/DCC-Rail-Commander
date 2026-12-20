@@ -1,0 +1,49 @@
+diff --git a/src/serialport_win.cpp b/src/serialport_win.cpp
+index 7e79216a37635a41d1c2db030f4009ea5d0d24b2..1d42d543c724d79ff90224e5e50b269696c98dc6 100644
+--- a/src/serialport_win.cpp
++++ b/src/serialport_win.cpp
+@@ -326,15 +326,15 @@ bool IsClosingHandle(int fd) {
+ 
+ void __stdcall WriteIOCompletion(DWORD errorCode, DWORD bytesTransferred, OVERLAPPED* ov) {
+   WriteBaton* baton = static_cast<WriteBaton*>(ov->hEvent);
+-  DWORD bytesWritten;
+-  if (!GetOverlappedResult(int2handle(baton->fd), ov, &bytesWritten, TRUE)) {
+-    errorCode = GetLastError();
+-    ErrorCodeToString("Writing to COM port (GetOverlappedResult)", errorCode, baton->errorString);
++  // No GetOverlappedResult in a completion routine: hEvent holds the baton, not an event,
++  // and Windows on ARM drivers fail the call with "Invalid handle" (serialport/bindings-cpp#241).
++  if (errorCode) {
++    ErrorCodeToString("Writing to COM port (WriteIOCompletion)", errorCode, baton->errorString);
+     baton->complete = true;
+     return;
+   }
+-  if (bytesWritten) {
+-    baton->offset += bytesWritten;
++  if (bytesTransferred) {
++    baton->offset += bytesTransferred;
+     if (baton->offset >= baton->bufferLength) {
+       baton->complete = true;
+     }
+@@ -441,13 +441,8 @@ void __stdcall ReadIOCompletion(DWORD errorCode, DWORD bytesTransferred, OVERLAP
+     return;
+   }
+ 
++  // bytesTransferred comes from the completion routine; see WriteIOCompletion.
+   DWORD lastError;
+-  if (!GetOverlappedResult(int2handle(baton->fd), ov, &bytesTransferred, TRUE)) {
+-    lastError = GetLastError();
+-    ErrorCodeToString("Reading from COM port (GetOverlappedResult)", lastError, baton->errorString);
+-    baton->complete = true;
+-    return;
+-  }
+   if (bytesTransferred) {
+     baton->bytesToRead -= bytesTransferred;
+     baton->bytesRead += bytesTransferred;
+@@ -455,7 +450,6 @@ void __stdcall ReadIOCompletion(DWORD errorCode, DWORD bytesTransferred, OVERLAP
+   }
+   if (!baton->bytesToRead) {
+     baton->complete = true;
+-    CloseHandle(ov->hEvent);
+     return;
+   }
+ 

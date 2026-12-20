@@ -8,7 +8,7 @@
  * timestamped subfolder under release/ — old subfolders aren't cleaned up here.
  *
  *   pnpm release            Windows: x64 installer only
- *   pnpm release --arm64    Windows: also the ARM64 installer (its serial ports don't work yet)
+ *   pnpm release --arm64    Windows: also the ARM64 installer (needs the C++ ARM64 build tools)
  */
 
 import { readFile, readdir, writeFile } from 'node:fs/promises'
@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import * as yaml from 'js-yaml'
 import { isChannelFile, mergeUpdateInfo } from './merge-update-info.mjs'
+import { assertArm64Binary } from './native-binary.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -70,6 +71,15 @@ async function findReleaseArtifacts(outputDir) {
     )
 }
 
+/** Fails the release if the packaged ARM64 app lacks a native addon it loads, or has an x64 one. */
+async function checkArm64Addons(outDir) {
+    const modules = join(outDir, 'win-arm64-unpacked', 'resources', 'app.asar.unpacked', 'node_modules')
+    await assertArm64Binary(join(modules, '@node-usb', 'usb-win32-arm64-msvc', 'usb.win32-arm64-msvc.node'))
+    await assertArm64Binary(
+        join(modules, '@serialport', 'bindings-cpp', 'prebuilds', 'win32-arm64', '@serialport+bindings-cpp.armv8.node'),
+    )
+}
+
 /** Parsed contents of every auto-update channel file currently in `outDir`, keyed by file name. */
 async function readChannelFiles(outDir) {
     const result = {}
@@ -118,6 +128,10 @@ async function main() {
     log(`Packaging into ${outputDir}/ (a fresh folder per run, so this build never has to overwrite a previous run's output)`)
     await run('pnpm', ['install'])
     await run('pnpm', ['build'])
+    // Opt-in until it has passed a test on ARM64 hardware (RELEASE.md). The addon is compiled before
+    // any packaging, so a missing compiler fails the run early.
+    const arm64 = process.platform === 'win32' && process.argv.includes('--arm64')
+    if (arm64) await run('node', ['scripts/build-serialport-arm64.mjs'])
     // `build.publish` in package.json is set so electron-builder writes the auto-update channel file
     // and embeds app-update.yml, but uploading is done by hand with `gh release create` (RELEASE.md).
     const outputArg = `-c.directories.output=${outputDir}`
@@ -131,13 +145,13 @@ async function main() {
         // keeps each build to just its own installer, avoiding that extra ~600MB artifact.
         await run('pnpm', ['exec', 'electron-builder', '--win', '--x64', outputArg, publishArg])
     }
-    // Opt-in: the native ARM64 build can't talk to serial ports yet, so it isn't shipped (RELEASE.md).
-    if (process.platform === 'win32' && process.argv.includes('--arm64')) {
+    if (arm64) {
         const x64ChannelFiles = await readChannelFiles(outDir)
         // arm64 uses zip packaging: with 7z, the arm64 PE files get 7-Zip's ARM64 filter, which the NSIS
         // installer's extractor doesn't support, so the installed app silently lacks its exe and DLLs.
         // useZip is ignored while differential packages are on, hence differentialPackage=false (full downloads on update).
         await run('pnpm', ['exec', 'electron-builder', '--win', '--arm64', '-c.nsis.useZip=true', '-c.nsis.differentialPackage=false', outputArg, publishArg])
+        await checkArm64Addons(outDir)
         await mergeChannelFiles(outDir, x64ChannelFiles)
     }
     if (process.platform !== 'win32') {

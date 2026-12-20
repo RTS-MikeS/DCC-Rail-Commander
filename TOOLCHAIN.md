@@ -158,6 +158,19 @@ architecture — but it's emulated, not native, so compiles on Windows ARM64 are
 would suggest. This is a real, upstream limitation, not a bug in this app; revisit it if PlatformIO ever
 ships `windows_arm64` toolchain packages.
 
+The app's two native addons need ARM64 builds, and packaging happens on an x64 PC:
+
+- **`usb`** ships one optional package per platform. `supportedArchitectures` in `pnpm-workspace.yaml` makes
+  pnpm install the arm64 one too. Without it the ARM64 app has no USB binding to load at startup.
+- **`serialport`**'s published ARM64 binary (`@serialport/bindings-cpp` 13.0.0) fails every read and write
+  with `GetOverlappedResult: Invalid handle`
+  ([bindings-cpp#241](https://github.com/serialport/bindings-cpp/issues/241)): its completion routines call
+  `GetOverlappedResult` on a structure whose `hEvent` holds a pointer, not an event. `patches/` fixes that
+  (based on the unmerged [PR #238](https://github.com/serialport/bindings-cpp/pull/238)), and
+  `scripts/build-serialport-arm64.mjs` compiles it over the published ARM64 prebuild. x64 keeps the
+  published binary. Once an upstream release contains the fix, delete the patch, the script, the `node-gyp`
+  dev dependency and the call in `build-release.mjs`.
+
 ## Debugging checklist
 
 - **"The bundled build runtime is missing…"** — `hasBundledRuntime()` is false: `resources/python` or

@@ -151,8 +151,9 @@ only reach the DOM through `utils/release-notes-html.ts`'s allowlist sanitizer. 
 Install goes through the renderer's unsaved-changes prompt first. Then `AppUpdaterService.installing` lets the
 window's close handler skip its own prompt while `quitAndInstall()` closes the windows.
 
-Release packaging for this is in `scripts/build-release.mjs`. It builds Windows x64 only unless given `--arm64` (the native ARM64 build can't use serial
-ports yet). With that flag it merges the x64 and arm64 runs' channel files
+Release packaging for this is in `scripts/build-release.mjs`. It builds Windows x64 only unless given `--arm64` (the native ARM64 build hasn't passed a hardware test
+yet). With that flag it first compiles the serialport addon from the source patched in `patches/` (needs the MSVC
+ARM64 build tools; see `TOOLCHAIN.md`'s "Windows ARM64"), and merges the x64 and arm64 runs' channel files
 (`latest.yml`/`alpha.yml`) into one, and `electron-updater` picks the installer whose name contains
 `process.arch`. That's why the Windows `artifactName` has `${arch}` in it and no spaces: GitHub renames asset
 names that contain spaces, which would break the URLs in the channel file. See `RELEASE.md` for which files

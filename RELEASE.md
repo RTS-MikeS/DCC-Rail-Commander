@@ -49,17 +49,27 @@ Releases are cut from `main`. If the change set to release lives on a feature br
    This one command (`scripts/build-release.mjs`) checks the Node version, runs `pnpm install` (which
    re-fetches the toolchain via `postinstall` if it's missing/stale for this OS/arch), runs `pnpm build`,
    then runs `electron-builder`, and finally prints the path of the produced installer(s). For Windows this
-   produces the **x64 NSIS installer only**. The native ARM64 build can't talk to serial ports yet, so it is
-   not built or published; the x64 installer runs on ARM64 PCs under Windows' emulation.
+   produces the **x64 NSIS installer only**. The native ARM64 build is not published until it has passed a test
+   on ARM64 hardware; the x64 installer runs on ARM64 PCs under Windows' emulation.
 
    Alongside the installer it writes the files the in-app updater needs, both of which must be uploaded in
    step 7: its `.blockmap` (lets the updater download only the changed parts) and the channel file,
    `latest.yml`, or `alpha.yml`/`beta.yml` for a prerelease version.
 
-   To work on the ARM64 problem, `pnpm release --arm64` also builds that installer (electron-builder
-   downloads the matching Electron runtime; see `TOOLCHAIN.md`'s "Windows ARM64" section) and merges the
-   two runs' channel files into one that lists both. Don't publish that channel file without the ARM64
-   installer it names.
+   `pnpm release --arm64` also builds the ARM64 installer (electron-builder downloads the matching Electron
+   runtime; see `TOOLCHAIN.md`'s "Windows ARM64" section) and merges the two runs' channel files into one
+   that lists both. Don't publish that channel file without the ARM64 installer it names.
+
+   It first compiles a patched serialport addon, which needs Visual Studio Build Tools with the C++ ARM64
+   component (install once; the compiler also runs on an x64 PC):
+   ```powershell
+   winget install --id Microsoft.VisualStudio.2022.BuildTools --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --add Microsoft.VisualStudio.Component.VC.Tools.ARM64"
+   ```
+   node-gyp also downloads the Node headers and `node.lib` the first time.
+
+   Before publishing an ARM64 installer, test it on an ARM64 PC with a board: the app starts, the board is
+   listed, the serial monitor gets a reply to `<s>` (also after disconnecting and reconnecting), and a
+   firmware upload works.
 
    Each run writes into its own timestamped subfolder under `release/` (e.g.
    `release/2026-09-23_17-45-12/DCC-Rail-Commander-Setup-<version>-x64.exe`) instead of
