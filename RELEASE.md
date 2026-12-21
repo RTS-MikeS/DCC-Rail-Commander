@@ -67,7 +67,7 @@ Releases are cut from `main`. If the change set to release lives on a feature br
    ```
    node-gyp also downloads the Node headers and `node.lib` the first time.
 
-   The ARM64 build passed this test for 0.1.0-alpha.15, which was the first to ship it. Before publishing
+   The ARM64 build passed this test for 0.1.0-beta.1, the first release to ship it. Before publishing
    an ARM64 installer after a change to the serialport patch or the Electron version, test it on an ARM64 PC with a board: the app starts, the board is
    listed, the serial monitor gets a reply to `<s>` (also after disconnecting and reconnecting), and a
    firmware upload works.
