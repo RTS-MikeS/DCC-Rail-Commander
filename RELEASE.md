@@ -49,8 +49,8 @@ Releases are cut from `main`. If the change set to release lives on a feature br
    This one command (`scripts/build-release.mjs`) checks the Node version, runs `pnpm install` (which
    re-fetches the toolchain via `postinstall` if it's missing/stale for this OS/arch), runs `pnpm build`,
    then runs `electron-builder`, and finally prints the path of the produced installer(s). For Windows this
-   produces the **x64 NSIS installer only**. The native ARM64 build is not published until it has passed a test
-   on ARM64 hardware; the x64 installer runs on ARM64 PCs under Windows' emulation.
+   produces the **x64 NSIS installer only**. Add `--arm64` (below) to build and publish the native ARM64
+   installer too; the x64 installer also runs on ARM64 PCs under Windows' emulation.
 
    Alongside the installer it writes the files the in-app updater needs, both of which must be uploaded in
    step 7: its `.blockmap` (lets the updater download only the changed parts) and the channel file,
@@ -67,7 +67,8 @@ Releases are cut from `main`. If the change set to release lives on a feature br
    ```
    node-gyp also downloads the Node headers and `node.lib` the first time.
 
-   Before publishing an ARM64 installer, test it on an ARM64 PC with a board: the app starts, the board is
+   The ARM64 build passed this test for 0.1.0-alpha.15, which was the first to ship it. Before publishing
+   an ARM64 installer after a change to the serialport patch or the Electron version, test it on an ARM64 PC with a board: the app starts, the board is
    listed, the serial monitor gets a reply to `<s>` (also after disconnecting and reconnecting), and a
    firmware upload works.
 
@@ -100,6 +101,7 @@ Releases are cut from `main`. If the change set to release lives on a feature br
    gh release create v<version> \
      release/<subfolder>/DCC-Rail-Commander-Setup-<version>-x64.exe \
      release/<subfolder>/DCC-Rail-Commander-Setup-<version>-x64.exe.blockmap \
+     release/<subfolder>/DCC-Rail-Commander-Setup-<version>-arm64.exe \   # only if built with --arm64
      release/<subfolder>/<channel>.yml \
      --title "<version>" \
      --notes-file <release-notes.md> \
@@ -115,7 +117,7 @@ Releases are cut from `main`. If the change set to release lives on a feature br
    Write the release notes as user-facing highlights (see prior releases with
    `gh release view v0.1.0-alpha.1` for the tone/format to match), not a raw commit log. Include the
    "not an official DCC-EX project" disclaimer per `CLAUDE.md`'s guidance on user-facing copy, and note
-   which platform(s) the attached installers cover (currently Windows x64, which also runs on ARM64 PCs — no
+   which platform(s) the attached installers cover (Windows x64 and, with `--arm64`, Windows ARM64 — no
    macOS/Linux yet, see the Notes section below).
 
 8. **Verify the published release:**
