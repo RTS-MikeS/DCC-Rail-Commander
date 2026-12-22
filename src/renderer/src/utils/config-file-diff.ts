@@ -5,7 +5,7 @@ export type FileChangeStatus = 'new' | 'changed' | 'unchanged'
 
 /** Strips every known dynamic timestamp line so comparisons reflect real edits, not housekeeping. */
 export function normalizeForComparison(text: string): string {
-    return normalizeDeviceHeaderTimestamp(normalizeGeneratorTimestamp(text))
+    return normalizeDeviceHeaderTimestamp(normalizeGeneratorTimestamp(text.replace(/\r\n/g, '\n')))
 }
 
 /**
