@@ -414,6 +414,20 @@ body {
     outline-offset: -2px;
     background: rgba(59, 130, 246, 0.18);
 }
+/* SF leaves a not-allowed cursor over anything in the nav outside its own tree element (e.g. the
+   drop strip), but a drop anywhere in the nav is valid (top level). */
+body.roster-dragging nav[aria-label="Roster"],
+body.roster-dragging nav[aria-label="Roster"] * {
+    cursor: grabbing !important;
+}
+/* The preview now sits under the pointer; it must not become the drop target itself. */
+body.roster-dragging .e-drag-item {
+    pointer-events: none !important;
+}
+#roster-root-drop.drop-target-root {
+    border-style: solid;
+    background: rgba(59, 130, 246, 0.18);
+}
 #roster-treeview.drop-target-root {
     outline: 2px dashed #3b82f6;
     outline-offset: -3px;

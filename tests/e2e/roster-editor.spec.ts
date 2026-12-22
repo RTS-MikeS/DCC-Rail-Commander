@@ -455,6 +455,38 @@ test.describe('Roster Editor', () => {
         expect(content.indexOf('// @tree: Steam')).toBeGreaterThan(content.indexOf('ROSTER(3, "Thomas"'))
     })
 
+    test('a loco in a folder can be dragged out to the top level via the drop strip', async ({ rosterGroupedPage: page }) => {
+        await openRosterEditor(page)
+        await switchToRaw(page)
+        await setMonacoContent(page, [
+            '// @tree: Yard',
+            'ROSTER(3, "Thomas", "LIGHT/HORN")',
+            'ROSTER(6, "Gordon", "LIGHT")',
+        ].join('\n'))
+        await switchToVisual(page)
+        await page.getByTestId('tree-toggle-all').click() // trees start collapsed
+
+        const tree = page.locator('#roster-treeview')
+        const strip = page.getByTestId('roster-root-drop')
+        await expect(strip).toBeHidden()
+        const from = await stableBox(tree.locator('li').filter({ hasText: 'Thomas' }).last().locator('.e-fullrow').first())
+        await page.mouse.move(from!.x + 40, from!.y + from!.height / 2)
+        await page.mouse.down()
+        await page.mouse.move(from!.x + 40, from!.y + from!.height / 2 + 20, { steps: 4 })
+        await expect(strip).toBeVisible()
+        const to = (await strip.boundingBox())!
+        await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 })
+        await page.waitForTimeout(200)
+        await page.mouse.move(to.x + to.width / 2 + 2, to.y + to.height / 2)
+        await page.mouse.up()
+        await expect(strip).toBeHidden()
+
+        await switchToRaw(page)
+        const content = await getMonacoContent(page)
+        expect(content).not.toContain('// @tree: Yard\nROSTER(3')
+        expect(content).toContain('ROSTER(3, "Thomas", "LIGHT/HORN")')
+    })
+
     test('a #define group nests inside the folder that holds its locos, with the macro untouched', async ({ rosterGroupedPage: page }) => {
         await openRosterEditor(page)
         await switchToRaw(page)

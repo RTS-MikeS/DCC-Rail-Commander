@@ -16,6 +16,8 @@ import {
     sanitizeMacroName,
     serializeFunction,
 } from '../../utils/myAutomationParser'
+import { defaultRosterAlias } from '../../utils/default-roster-alias'
+import { buildBasicFunctions } from '../../utils/roster-function-presets'
 import { ToastService } from '../../services/toast.service'
 import { MAX_FUNCTIONS } from '../../services/throttle.service'
 import { EditorDefaultViewService } from '../../services/editor-default-view.service'
@@ -209,6 +211,11 @@ export class RosterEditorCustomElement {
                 nodeDragStart: (args: DragAndDropEventArgs) => {
                     const id = String((args.draggedNodeData as { id?: string }).id ?? '')
                     if (!id.startsWith('loco:') && !id.startsWith('group:') && !id.startsWith(FOLDER_PREFIX)) args.cancel = true
+                    else {
+                        this.rootDropEl?.classList.remove('hidden')
+                        document.addEventListener('mousemove', this._onDragPointerMove, true)
+                        document.body.classList.add('roster-dragging')
+                    }
                 },
                 nodeDragging: (args: DragAndDropEventArgs) => this._onNodeDragging(args),
                 nodeDragStop: (args: DragAndDropEventArgs) => {
@@ -216,6 +223,9 @@ export class RosterEditorCustomElement {
                     // move the DOM node would leave the two out of step.
                     args.cancel = true
                     this._clearDropHighlight()
+                    this.rootDropEl?.classList.add('hidden')
+                    document.removeEventListener('mousemove', this._onDragPointerMove, true)
+                    document.body.classList.remove('roster-dragging')
                     // State changes now, but the tree is rebuilt only after SF has finished its own drop
                     // handling: refreshing it from inside this callback leaves the next drag dead
                     // (no drag handle). SF can also still nest the dragged node under a loco target in
@@ -365,6 +375,7 @@ export class RosterEditorCustomElement {
 
     // ── TreeView + ContextMenu ────────────────────────────────────────────────
     treeEl!: HTMLDivElement
+    rootDropEl!: HTMLDivElement
     contextMenuEl!: HTMLUListElement
     private sfTree: TreeView | null = null
     private sfContextMenu: ContextMenu | null = null
@@ -991,9 +1002,36 @@ export class RosterEditorCustomElement {
         return null
     }
 
+    /**
+     * SF only calls nodeDragging while the pointer is over its own tree element; over the rest of the
+     * nav (the drop strip, its margin, blank space) it shows "no drop" even though a drop there goes to
+     * the top level. This runs after SF's own handler for each move and corrects the icon + outline.
+     */
+    private readonly _onDragPointerMove = (e: MouseEvent): void => {
+        const target = e.target as Element | null
+        const overBlankNav = !!target?.closest('nav[aria-label="Roster"]') && !target.closest('li[data-uid]')
+        const { clientX, clientY } = e
+        setTimeout(() => {
+            const clone = document.querySelector<HTMLElement>('.e-drag-item')
+            if (!clone) return
+            // The drop lands where the pointer is, so keep the preview glued to it: SF positions the
+            // clone with its own offset, which made it trail the pointer and look like the wrong target.
+            clone.style.transform = ''
+            const r = clone.getBoundingClientRect()
+            // Pointer sits on the clone's leading icon, vertically centred.
+            clone.style.transform = `translate(${Math.round(clientX - 16 - r.left)}px, ${Math.round(clientY - r.height / 2 - r.top)}px)`
+            if (!overBlankNav) return
+            const icon = clone.querySelector('.e-icons')
+            icon?.classList.remove('e-no-drop', 'e-drop-next')
+            icon?.classList.add('e-drop-in')
+            this._highlightDrop('')
+        }, 0)
+    }
+
     /** Removes the drop-target outline set by _onNodeDragging. */
     private _clearDropHighlight(): void {
         this.treeEl?.classList.remove('drop-target-root')
+        this.rootDropEl?.classList.remove('drop-target-root')
         this.treeEl?.querySelectorAll('li.drop-target').forEach(el => el.classList.remove('drop-target'))
     }
 
@@ -1001,7 +1039,7 @@ export class RosterEditorCustomElement {
     private _highlightDrop(folderPath: string | null): void {
         this._clearDropHighlight()
         if (folderPath === null) return
-        if (folderPath === '') { this.treeEl.classList.add('drop-target-root'); return }
+        if (folderPath === '') { this.treeEl.classList.add('drop-target-root'); this.rootDropEl?.classList.add('drop-target-root'); return }
         const li = [...this.treeEl.querySelectorAll<HTMLElement>('li[data-uid]')]
             .find(el => (this.sfTree?.getTreeData(el.dataset.uid ?? '')?.[0] as { id?: string } | undefined)?.id === `${FOLDER_PREFIX}${folderPath}`)
         li?.classList.add('drop-target')
@@ -1013,10 +1051,11 @@ export class RosterEditorCustomElement {
         const draggedId = String((args.draggedNodeData as { id?: string }).id ?? '')
         const targetEl = (args.target as Element | null)?.closest('li[data-uid]') as HTMLElement | null
         if (!targetEl) {
-            // Blank space inside the tree drops to the top level; outside it nothing happens.
-            const inside = !!(args.target as Element | null)?.closest('#roster-treeview')
+            // Blank space anywhere in the nav (below the rows, or the drop strip) drops to the top level.
+            const inside = !!(args.target as Element | null)?.closest('nav[aria-label="Roster"]')
             this._highlightDrop(inside ? '' : null)
-            if (!inside) args.dropIndicator = 'e-no-drop'
+            // Without an explicit icon SF falls back to "not allowed" over anything that isn't a tree row.
+            args.dropIndicator = inside ? 'e-drop-in' : 'e-no-drop'
             return
         }
         const targetId = (this.sfTree.getTreeData(targetEl.dataset.uid ?? '')?.[0] as { id?: string } | undefined)?.id
@@ -1102,7 +1141,16 @@ export class RosterEditorCustomElement {
         this.selectedNodeType = 'loco'
         this.selectedMacroName = null
         this._setBuffer(idx, this.state.roster[idx])
+        // Pre-fill (once) a name_address alias so strict-aliases doesn't block the new loco's
+        // first edits; the user can clear or rename it with the × next to the field.
+        this.aliasInput = defaultRosterAlias(newEntry.name, newEntry.dccAddress)
+        this.commitBuffer()
         this._rebuildTree()
+    }
+
+    clearAlias(): void {
+        this.aliasInput = ''
+        this.commitBuffer()
     }
 
     async removeEntryByIndex(index: number, event?: Event): Promise<void> {
@@ -1377,6 +1425,31 @@ export class RosterEditorCustomElement {
     handleAddGroupFunctionKeydown(event: KeyboardEvent): boolean {
         if (event.key === 'Enter') { this.addGroupFunction(); return false }
         return true
+    }
+
+    // ── Quick-start: basic NMRA-style functions (lights / sound) ──────────────
+    quickLights = false
+    quickSound = false
+
+    /** Fills an empty function list with Headlight / Bell / Horn(momentary) per the checkboxes. */
+    applyBasicFunctions(): void {
+        if (!this.editBuffer || this.editBuffer.functions.length > 0) return
+        const fns = buildBasicFunctions({ lights: this.quickLights, sound: this.quickSound })
+        if (fns.length === 0) return
+        this.editBuffer.functions = fns
+        this.quickLights = false
+        this.quickSound = false
+        this.commitBuffer()
+    }
+
+    applyBasicGroupFunctions(): void {
+        if (!this.selectedMacroName || this.groupFunctions.length > 0) return
+        const fns = buildBasicFunctions({ lights: this.quickLights, sound: this.quickSound })
+        if (fns.length === 0) return
+        this.groupFunctions = fns
+        this.quickLights = false
+        this.quickSound = false
+        this.state.updateDefineFunctions(this.selectedMacroName, this.groupFunctions)
     }
 
     // ── Loco functions management (existing, for inline locos) ────────────────
