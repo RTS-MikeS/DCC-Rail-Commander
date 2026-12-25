@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { RosterEditorCustomElement } from '../../src/renderer/src/components/visual-editors/roster-editor'
 import type { ConfigEditorState } from '../../src/renderer/src/models/config-editor-state'
 import {
+    cleanFunctionName,
     deriveDefineGroups,
     parseRosterFromFile,
     parseAliasesFromFile,
@@ -744,5 +745,27 @@ describe('Alias type comments', () => {
     it('serializes alias type metadata back to myAliases.h', () => {
         const text = serializeAliasesToFile([{ name: 'SW1', value: '42', aliasType: 'Roster' }])
         expect(text).toBe('ALIAS(SW1, 42) // type: Roster')
+    })
+})
+
+describe('cleanFunctionName', () => {
+    it('replaces the "/" separator and quotes, which have no escape', () => {
+        expect(cleanFunctionName('Smoke/Steam "A"')).toEqual({ name: "Smoke-Steam 'A'", momentary: false, replaced: true })
+    })
+
+    it('reads a typed leading * as the momentary marker', () => {
+        expect(cleanFunctionName(' *Horn ')).toEqual({ name: 'Horn', momentary: true, replaced: false })
+    })
+})
+
+describe('deriveDefineGroups — appended functions', () => {
+    it('leaves a loco\'s own appended functions out of the shared list', () => {
+        const roster = parseRosterFromFile([
+            '#define STEAM_F "LIGHT/*HORN"',
+            'ROSTER(3, "Thomas", STEAM_F "/SMOKE")',
+            'ROSTER(5, "Percy", STEAM_F)',
+        ].join('\n'))
+
+        expect(deriveDefineGroups(roster).groups[0].functions.map(f => f.name)).toEqual(['LIGHT', 'HORN'])
     })
 })

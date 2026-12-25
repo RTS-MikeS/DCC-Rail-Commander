@@ -15,6 +15,7 @@ import {
     deriveDefineGroups,
     sanitizeMacroName,
     serializeFunction,
+    cleanFunctionName,
 } from '../../utils/myAutomationParser'
 import { defaultRosterAlias } from '../../utils/default-roster-alias'
 import { buildBasicFunctions } from '../../utils/roster-function-presets'
@@ -64,13 +65,6 @@ function swapFunctions(list: RosterFunction[], i: number, dir: -1 | 1): RosterFu
     return out
 }
 
-/** Typing a name turns a no-function slot into a real function; clearing it makes it a slot. */
-function normalizeFunction(f: RosterFunction | undefined): void {
-    if (!f) return
-    f.name = (f.name ?? '').trim()
-    f.noFunction = f.name === ''
-}
-
 function parseGroupNodeId(id: string): { macroName: string; folderPath: string } {
     const body = id.slice('group:'.length)
     const at = body.indexOf('@')
@@ -87,6 +81,35 @@ export class RosterEditorCustomElement {
     private readonly dialogService = resolve(IDialogService)
     private readonly toastService = resolve(ToastService)
     private readonly editorDefaultView = resolve(EditorDefaultViewService)
+
+    /** Cleans a typed function name (see cleanFunctionName), telling the user if characters were swapped. */
+    private _cleanName(typed: string): { name: string; momentary: boolean } {
+        const { name, momentary, replaced } = cleanFunctionName(typed)
+        if (replaced) {
+            this.toastService.show({
+                title: 'Function Name Changed',
+                content: `"/" separates functions and " ends the list, so neither can be part of a name. Saved as "${name}".`,
+                cssClass: 'e-toast-warning',
+            })
+        }
+        return { name, momentary }
+    }
+
+    /** Typing a name turns a no-function slot into a real function; clearing it makes it a slot. */
+    private _normalizeFunction(f: RosterFunction | undefined): void {
+        if (!f) return
+        const { name, momentary } = this._cleanName(f.name ?? '')
+        f.name = name
+        f.noFunction = name === ''
+        if (momentary) f.isMomentary = true
+    }
+
+    /** The row added from a name box and its checkboxes, or null if there's nothing to add. */
+    private _newFunction(typed: string, isMomentary: boolean, noFunction: boolean): RosterFunction | null {
+        if (noFunction) return { name: '', isMomentary, noFunction: true }
+        const { name, momentary } = this._cleanName(typed)
+        return name ? { name, isMomentary: isMomentary || momentary, noFunction: false } : null
+    }
 
     // ── View tabs ─────────────────────────────────────────────────────────────
     activeTab: ViewTab = 'visual'
@@ -788,6 +811,8 @@ export class RosterEditorCustomElement {
     }
 
     private _setBuffer(index: number, entry: Roster): void {
+        // Reloading the same loco (the tree re-selects it after a rebuild) keeps its warning.
+        if (index !== this.editBufferIndex) this.errorMessage = ''
         this.editBufferIndex = index
         this.editBuffer = {
             dccAddress: entry.dccAddress,
@@ -800,7 +825,6 @@ export class RosterEditorCustomElement {
         }
         this.dccAddressInput = String(entry.dccAddress)
         this.aliasInput = this.state.getPrimaryAliasNameForId(entry.dccAddress, 'Roster')
-        this.errorMessage = ''
         this.loadAppendedFunctions()
     }
 
@@ -823,6 +847,7 @@ export class RosterEditorCustomElement {
         }
         if (this.state.strictAliases && this.aliasInput.trim() === '') {
             this.errorMessage = 'This loco requires an alias when Strict aliases is enabled.'
+            this._commitFunctionsOnly()
             return
         }
         const existing = this.state.roster[this.editBufferIndex]
@@ -855,6 +880,24 @@ export class RosterEditorCustomElement {
         // (e.g. clearing the strict-aliases warning dot) would otherwise never repaint
         // the tree despite being a real, visible change.
         if (changed || aliasChanged) this._rebuildTree()
+    }
+
+    /**
+     * The function list is saved even while the alias rule holds back the other fields: a ticked
+     * Momentary box or a typed name that never reaches the file looks saved and isn't. The missing
+     * alias is still flagged here and by the tree's warning dot.
+     */
+    private _commitFunctionsOnly(): void {
+        const index = this.editBufferIndex!
+        const existing = this.state.roster[index]
+        const { functions, appendedFunctions } = this.editBuffer!
+        if (!existing || JSON.stringify([existing.functions, existing.appendedFunctions]) === JSON.stringify([functions, appendedFunctions])) return
+        this.state.updateRosterEntry(index, {
+            ...existing,
+            functions: functions.map(f => ({ ...f })),
+            appendedFunctions: appendedFunctions?.map(f => ({ ...f })),
+        })
+        this._rebuildTree()
     }
 
     // ── DCC address + field blur handlers ────────────────────────────────────
@@ -1182,6 +1225,7 @@ export class RosterEditorCustomElement {
             comment: entry.comment,
             functionMacro: entry.functionMacro,
             defineFriendlyName: entry.defineFriendlyName,
+            appendedFunctions: entry.appendedFunctions?.map(f => ({ ...f })),
             ...(entry.folder ? { folder: entry.folder } : {}),
         }
 
@@ -1357,12 +1401,8 @@ export class RosterEditorCustomElement {
 
     addGroupFunction(): void {
         if (!this.selectedMacroName) return
-        if (!this.newGroupFunctionNoFunction && !this.newGroupFunctionName.trim()) return
-        const fn: RosterFunction = {
-            name: this.newGroupFunctionNoFunction ? '' : this.newGroupFunctionName.trim(),
-            isMomentary: this.newGroupFunctionIsMomentary,
-            noFunction: this.newGroupFunctionNoFunction,
-        }
+        const fn = this._newFunction(this.newGroupFunctionName, this.newGroupFunctionIsMomentary, this.newGroupFunctionNoFunction)
+        if (!fn) return
         this.groupFunctions = [...this.groupFunctions, fn]
         this.newGroupFunctionName = ''
         this.newGroupFunctionIsMomentary = false
@@ -1385,7 +1425,7 @@ export class RosterEditorCustomElement {
 
     updateGroupFunctionName(i: number): void {
         if (!this.selectedMacroName) return
-        normalizeFunction(this.groupFunctions[i])
+        this._normalizeFunction(this.groupFunctions[i])
         this.state.updateDefineFunctions(this.selectedMacroName, this.groupFunctions)
     }
 
@@ -1459,12 +1499,8 @@ export class RosterEditorCustomElement {
 
     addFunction(): void {
         if (!this.editBuffer) return
-        if (!this.newFunctionNoFunction && !this.newFunctionName.trim()) return
-        const fn: RosterFunction = {
-            name: this.newFunctionNoFunction ? '' : this.newFunctionName.trim(),
-            isMomentary: this.newFunctionIsMomentary,
-            noFunction: this.newFunctionNoFunction,
-        }
+        const fn = this._newFunction(this.newFunctionName, this.newFunctionIsMomentary, this.newFunctionNoFunction)
+        if (!fn) return
         this.editBuffer.functions = [...this.editBuffer.functions, fn]
         this.newFunctionName = ''
         this.newFunctionIsMomentary = false
@@ -1487,16 +1523,15 @@ export class RosterEditorCustomElement {
     }
 
     updateFunctionName(index: number): void {
-        normalizeFunction(this.editBuffer?.functions[index])
+        this._normalizeFunction(this.editBuffer?.functions[index])
         this.commitBuffer()
     }
 
     toggleMomentary(index: number): void {
         if (!this.editBuffer) return
-        this.editBuffer.functions[index] = {
-            ...this.editBuffer.functions[index],
-            isMomentary: !this.editBuffer.functions[index].isMomentary,
-        }
+        this.editBuffer.functions = this.editBuffer.functions.map((f, idx) =>
+            idx === index ? { ...f, isMomentary: !f.isMomentary } : f,
+        )
         this.commitBuffer()
     }
 
@@ -1540,6 +1575,20 @@ export class RosterEditorCustomElement {
     newAppendedFunctionIsMomentary = false
     newAppendedFunctionNoFunction = false
 
+    /** Number of shared (#define) functions at the start of the selected loco's list. */
+    get sharedFunctionCount(): number {
+        return (this.editBuffer?.functions.length ?? 0) - (this.editBuffer?.appendedFunctions?.length ?? 0)
+    }
+
+    /** `editBuffer.functions` is the shared list plus the appended ones, so both change together - the serializer slices the appended count off the end to write the #define. */
+    private _setAppended(list: RosterFunction[]): void {
+        if (!this.editBuffer) return
+        const shared = this.editBuffer.functions.slice(0, this.sharedFunctionCount)
+        this.appendedFunctionsList = list
+        this.editBuffer.appendedFunctions = list.length > 0 ? [...list] : undefined
+        this.editBuffer.functions = [...shared, ...list]
+    }
+
     /** Load appended functions when selecting a loco with a macro. */
     loadAppendedFunctions(): void {
         if (!this.editBuffer?.functionMacro) {
@@ -1551,15 +1600,10 @@ export class RosterEditorCustomElement {
 
     addAppendedFunction(): void {
         if (!this.editBuffer?.functionMacro) return
-        if (!this.newAppendedFunctionNoFunction && !this.newAppendedFunctionName.trim()) return
-        const fn: RosterFunction = {
-            name: this.newAppendedFunctionNoFunction ? '' : this.newAppendedFunctionName.trim(),
-            isMomentary: this.newAppendedFunctionIsMomentary,
-            noFunction: this.newAppendedFunctionNoFunction,
-        }
+        const fn = this._newFunction(this.newAppendedFunctionName, this.newAppendedFunctionIsMomentary, this.newAppendedFunctionNoFunction)
+        if (!fn) return
         // Update both the UI list and the edit buffer in sync
-        this.appendedFunctionsList = [...this.appendedFunctionsList, fn]
-        this.editBuffer.appendedFunctions = this.appendedFunctionsList.length > 0 ? [...this.appendedFunctionsList] : undefined
+        this._setAppended([...this.appendedFunctionsList, fn])
         // Clear input fields
         this.newAppendedFunctionName = ''
         this.newAppendedFunctionIsMomentary = false
@@ -1570,28 +1614,25 @@ export class RosterEditorCustomElement {
 
     async removeAppendedFunction(index: number): Promise<void> {
         if (!(await this._confirmRemoveFunction(this.appendedFunctionsList[index]?.name, index))) return
-        this.appendedFunctionsList = removeFunctionSlot(this.appendedFunctionsList, index)
-        this.editBuffer!.appendedFunctions = this.appendedFunctionsList.length > 0 ? [...this.appendedFunctionsList] : undefined
+        this._setAppended(removeFunctionSlot(this.appendedFunctionsList, index))
         queueTask(() => this.commitBuffer())
     }
 
     moveAppendedFunction(index: number, dir: -1 | 1): void {
-        this.appendedFunctionsList = swapFunctions(this.appendedFunctionsList, index, dir)
-        this.editBuffer!.appendedFunctions = this.appendedFunctionsList.length > 0 ? [...this.appendedFunctionsList] : undefined
+        this._setAppended(swapFunctions(this.appendedFunctionsList, index, dir))
         queueTask(() => this.commitBuffer())
     }
 
     updateAppendedFunctionName(index: number): void {
-        normalizeFunction(this.appendedFunctionsList[index])
-        this.editBuffer!.appendedFunctions = this.appendedFunctionsList.length > 0 ? [...this.appendedFunctionsList] : undefined
+        this._normalizeFunction(this.appendedFunctionsList[index])
+        this._setAppended([...this.appendedFunctionsList])
         queueTask(() => this.commitBuffer())
     }
 
     toggleAppendedMomentary(index: number): void {
-        this.appendedFunctionsList = this.appendedFunctionsList.map((f, idx) =>
+        this._setAppended(this.appendedFunctionsList.map((f, idx) =>
             idx === index ? { ...f, isMomentary: !f.isMomentary } : f,
-        )
-        this.editBuffer!.appendedFunctions = this.appendedFunctionsList.length > 0 ? [...this.appendedFunctionsList] : undefined
+        ))
         queueTask(() => this.commitBuffer())
     }
 
@@ -1611,9 +1652,8 @@ export class RosterEditorCustomElement {
         const fns = [...this.appendedFunctionsList]
         const [moved] = fns.splice(this.appendedDraggedIndex, 1)
         fns.splice(targetIndex, 0, moved)
-        this.appendedFunctionsList = fns
+        this._setAppended(fns)
         this.appendedDraggedIndex = null
-        this.editBuffer!.appendedFunctions = this.appendedFunctionsList.length > 0 ? [...this.appendedFunctionsList] : undefined
         queueTask(() => this.commitBuffer())
     }
 
@@ -1624,14 +1664,6 @@ export class RosterEditorCustomElement {
     handleAddAppendedFunctionKeydown(event: KeyboardEvent): boolean {
         if (event.key === 'Enter') { this.addAppendedFunction(); return false }
         return true
-    }
-
-    private _updateAppendedFunctions(): void {
-        if (!this.editBuffer?.functionMacro) return
-        // Update the appended functions for serialization
-        this.editBuffer.appendedFunctions = this.appendedFunctionsList.length > 0 ? this.appendedFunctionsList : undefined
-        // Commit will update state.roster with the new editBuffer
-        this.commitBuffer()
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

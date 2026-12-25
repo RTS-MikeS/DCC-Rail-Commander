@@ -51,7 +51,8 @@ export function deriveDefineGroups(roster: Roster[]): { groups: DefineGroup[]; u
             if (!groupMap.has(entry.functionMacro)) {
                 groupMap.set(entry.functionMacro, {
                     macroName: entry.functionMacro,
-                    functions: entry.functions.map(f => ({ ...f })),
+                    // A loco's own appended functions aren't part of the shared list.
+                    functions: entry.functions.slice(0, entry.functions.length - (entry.appendedFunctions?.length ?? 0)).map(f => ({ ...f })),
                     friendlyName: entry.defineFriendlyName,
                     rosterIndices: [],
                 })
@@ -1431,6 +1432,18 @@ function parseFunction(str: string): RosterFunction {
 export function serializeFunction(f: RosterFunction): string {
     if (f.noFunction) return f.isMomentary ? '*' : '';
     return f.isMomentary ? `*${f.name}` : f.name;
+}
+
+/**
+ * Makes a typed function name safe for the `"F0/F1/*F2"` list. `/` always separates functions
+ * (the firmware splits on every one and has no escape) and `"` would end the string, so both are
+ * replaced. A leading `*` is the momentary marker, so it is reported rather than kept in the name.
+ */
+export function cleanFunctionName(typed: string): { name: string; momentary: boolean; replaced: boolean } {
+    const trimmed = typed.trim();
+    const unmarked = trimmed.replace(/^\*+/, '');
+    const name = unmarked.replace(/\//g, '-').replace(/"/g, "'").trim();
+    return { name, momentary: unmarked !== trimmed, replaced: /[/"]/.test(unmarked) };
 }
 
 export function sanitizeMacroName(name: string): string {

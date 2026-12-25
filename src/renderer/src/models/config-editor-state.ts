@@ -384,7 +384,7 @@ export class ConfigEditorState {
     updateDefineFunctions(macroName: string, functions: RosterFunction[]): void {
         const fns = functions.map(f => ({ ...f }))
         this.roster = this.roster.map(r =>
-            r.functionMacro === macroName ? { ...r, functions: fns } : r,
+            r.functionMacro === macroName ? { ...r, functions: [...fns, ...(r.appendedFunctions ?? [])] } : r,
         )
         this.hasChanges = true
         this._syncToInstallerState()

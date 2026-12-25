@@ -659,3 +659,56 @@ test.describe('Roster Editor', () => {
         await expect.poll(async () => page.evaluate(() => (document.querySelector('#roster-splitter > div:first-child') as HTMLElement | null)?.offsetWidth ?? 0)).toBeGreaterThan(300)
     })
 })
+
+test.describe('Roster Editor — momentary functions', () => {
+    const rosterLines = async (page: import('@playwright/test').Page) => {
+        await switchToRaw(page)
+        const text = (await page.locator('div.monaco-editor .view-line').allTextContents()).join('\n').replace(/\u00a0/g, ' ')
+        await switchToVisual(page)
+        return text
+    }
+    const selectLoco = async (page: import('@playwright/test').Page, name: string) => {
+        await openRosterEditor(page)
+        await page.locator('#roster-treeview li[data-uid]', { hasText: name }).locator('.e-fullrow').first().click()
+    }
+    const setAlias = async (page: import('@playwright/test').Page, alias: string) => {
+        const input = page.getByPlaceholder('Optional alias from myAliases.h')
+        await input.fill(alias)
+        await input.press('Tab')
+    }
+
+    test('regression: function edits are saved on a loco that still has no alias', async ({ workspacePage: page }) => {
+        await selectLoco(page, 'Percy')
+        await page.getByRole('checkbox', { name: 'Momentary' }).nth(0).click()
+        await expect(page.getByText('requires an alias')).toBeVisible()
+        expect(await rosterLines(page)).toContain('"*LIGHT/HORN"')
+    })
+
+    test('regression: the Momentary checkbox writes the * and can be unticked again', async ({ workspacePage: page }) => {
+        await selectLoco(page, 'Percy')
+        await setAlias(page, 'PERCY')
+        const boxes = page.getByRole('checkbox', { name: 'Momentary' })
+
+        await boxes.nth(0).click()
+        await boxes.nth(1).click()
+        expect(await rosterLines(page)).toContain('"*LIGHT/*HORN"')
+
+        await boxes.nth(0).click()
+        expect(await rosterLines(page)).toContain('"LIGHT/*HORN"')
+    })
+
+    test('adding and toggling a custom function on a #define loco leaves the shared list intact', async ({ rosterGroupedPage: page }) => {
+        await openRosterEditor(page)
+        await page.locator('#roster-treeview li[data-uid]', { hasText: 'Steam Engines' }).locator('.e-icon-expandable').first().click()
+        await page.locator('#roster-treeview li[data-uid] li[data-uid]', { hasText: 'Thomas' }).locator('.e-fullrow').first().click()
+
+        await setAlias(page, 'THOMAS')
+        await page.getByPlaceholder('New custom function').fill('Smoke/Steam')
+        await page.getByPlaceholder('New custom function').press('Enter')
+        await page.getByRole('checkbox', { name: 'Momentary' }).first().click()
+
+        const text = await rosterLines(page)
+        expect(text).toContain('#define STEAM_F "LIGHT/HORN/*WHISTLE/BELL"')
+        expect(text).toContain('ROSTER(3, "Thomas", STEAM_F "/*Smoke-Steam")')
+    })
+})
