@@ -23,7 +23,10 @@ screen.
 
 ## Left navigation
 
-The left strip lists everything you can edit for the active device, split into a few groups:
+The left strip lists everything you can edit for the active device, split into a few groups.
+
+**Overview** is a landing page that counts what's in the configuration — locomotives, turnouts, sensors,
+routes, accessory boards and so on. Click a count to jump to its editor. The rest of the groups are:
 
 - **Throttle** *(only shown while connected)* — a live DCC throttle for driving locomotives directly from the
   app. See [Throttle](throttle.md).

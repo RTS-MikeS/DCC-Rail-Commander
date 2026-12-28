@@ -12,6 +12,12 @@ save separately, so the only button in the dialog is **Done**.
 
 **Theme** — **Light**, **Dark**, or **System** (follows your OS setting).
 
+## Startup
+
+| Setting | Effect |
+|---|---|
+| Open last device on startup | Starts the app in the device you were last working on, instead of the home screen. |
+
 ## Connection
 
 | Setting | Effect |
@@ -23,6 +29,7 @@ save separately, so the only button in the dialog is **Done**.
 
 | Setting | Effect |
 |---|---|
+| Quick compile | Checks your config files' syntax after every Save. Much faster than a full compile, so typos show up early. |
 | Verbose compile | Passes `-v` to PlatformIO for detailed compile and upload output. |
 | Use latest production command station | Always selects the newest production release for the device's firmware. Turn off to keep a manually chosen version. |
 | Strict compile | Disables the **Compile** button while any open config file editor has an error marker. See [Compile & Upload](compile-upload.md). |

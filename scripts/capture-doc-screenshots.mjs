@@ -3,15 +3,13 @@
 // Not part of the test suite — run manually: `pnpm docs:shots` (runs `pnpm build` first), or
 // `node scripts/capture-doc-screenshots.mjs [--only=wizard|workspace]` against an existing build.
 //
-// The workspace shots use a COPY of the maintainer's real saved project ("M&W Railroad") as seed data, read
-// from the installed app's preferences file (override with DOCS_SEED_PREFS=<path>, or pick another saved
-// project with DOCS_SEED_NAME=<substring>). The real app data is only ever read, never written. The WiFi
-// settings in config.h are replaced with made-up values before the copy is used, and the run aborts if the
-// real SSID/password still appear anywhere in the seed — these images are published on the public docs site.
+// The workspace shots are seeded from the tutorial layout in docs/assets/example-layout/ (the "M&W Railroad"
+// project the user guide walks through), so the text and the pictures always show the same thing. That copy
+// is published, so it holds made-up WiFi values only. Point DOCS_SEED_DIR at another folder to override.
 import { _electron as electron } from 'playwright'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, readdirSync } from 'fs'
 import { join, resolve, dirname } from 'path'
-import { tmpdir, homedir } from 'os'
+import { tmpdir } from 'os'
 import { fileURLToPath } from 'url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -81,9 +79,9 @@ async function cleanDialog(page) {
     }).catch(() => undefined)
 }
 
-// ── Seed content: a sanitized copy of the maintainer's real project ──
+// ── Seed content: the tutorial layout ──
 
-const FAKE_WIFI = { WIFI_HOSTNAME: 'dccex', WIFI_SSID: 'MyRailroadWiFi', WIFI_PASSWORD: 'changeme123' }
+const SEED_DIR = process.env.DOCS_SEED_DIR ?? join(REPO_ROOT, 'docs/assets/example-layout')
 
 const MOCK_SKETCH_INO = [
     '// CommandStation-EX.ino — minimal mock sketch',
@@ -94,44 +92,14 @@ const MOCK_SKETCH_INO = [
     '',
 ].join('\n')
 
-function seedPrefsPath() {
-    if (process.env.DOCS_SEED_PREFS) return process.env.DOCS_SEED_PREFS
-    const appData = process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming')
-    return join(appData, 'dcc-rail-commander-electron', 'app-preferences', 'dcc-rail-commander-preferences.json')
-}
-
-/** Reads the real saved project (read-only) and returns it with config.h's WiFi values replaced. */
-function loadSeedProject() {
-    const path = seedPrefsPath()
-    if (!existsSync(path)) throw new Error(`Seed preferences not found: ${path} (set DOCS_SEED_PREFS)`)
-    const wanted = process.env.DOCS_SEED_NAME ?? 'M&W'
-    const saved = JSON.parse(readFileSync(path, 'utf-8')).savedConfigurations ?? []
-    const project = saved.find((c) => String(c.name).includes(wanted))
-    if (!project) throw new Error(`No saved project whose name contains "${wanted}" in ${path}`)
-
-    // Pull the real WiFi values out of config.h, then overwrite them with the fakes.
-    const real = {}
-    const configFiles = project.configFiles.map((f) => {
-        if (f.name !== 'config.h') return f
-        const content = f.content.replace(/^(\s*#define\s+)(WIFI_HOSTNAME|WIFI_SSID|WIFI_PASSWORD)(\s+)"([^"]*)"/gm, (_m, pre, key, sp, value) => {
-            real[key] = value
-            return `${pre}${key}${sp}"${FAKE_WIFI[key]}"`
-        })
-        return { ...f, content }
-    })
-
-    // Safety net: none of the real values may survive anywhere in the seed.
-    for (const [key, value] of Object.entries(real)) {
-        if (value.length >= 3 && key !== 'WIFI_HOSTNAME' && configFiles.some((f) => f.content.includes(value))) {
-            throw new Error(`Real ${key} still present in the seed copy — refusing to capture.`)
-        }
-    }
-    if (real.WIFI_SSID === undefined) console.log('  ! no WIFI_SSID found in config.h — nothing to scrub')
-    return { project, configFiles }
+function loadSeedFiles() {
+    return readdirSync(SEED_DIR)
+        .filter((name) => name.endsWith('.h'))
+        .map((name) => ({ name, content: readFileSync(join(SEED_DIR, name), 'utf-8') }))
 }
 
 function seedWorkspace() {
-    const { project, configFiles } = loadSeedProject()
+    const configFiles = loadSeedFiles()
     const testDataDir = mkdtempSync(join(tmpdir(), 'dcc-rc-docshots-'))
     const scratchPath = join(testDataDir, 'scratch', 'CommandStation-EX')
     mkdirSync(scratchPath, { recursive: true })
@@ -145,14 +113,14 @@ function seedWorkspace() {
         name: 'Docs Layout',
         deviceName: 'EX-CSB1',
         devicePort: '/dev/ttyACM0',
-        deviceFqbn: project.deviceFqbn,
+        deviceFqbn: 'esp32:esp32:esp32',
         deviceSerialNumber: 'DCCEX-CSB1-0001',
-        product: project.product,
-        productName: project.productName,
-        version: project.version,
+        product: 'ex_commandstation',
+        productName: 'EX-CommandStation',
+        version: 'v5.4.0-Prod',
         repoPath: join(testDataDir, 'scratch'),
         scratchPath,
-        // No sourceFolder: Save must never write back into the maintainer's real project folder.
+        // No sourceFolder: Save must never write back into the tutorial layout.
         configFiles,
         lastModified: new Date().toISOString(),
     }
@@ -353,23 +321,7 @@ async function captureWorkspace() {
         })
         await shot(page, 'routes-editor-raw')
 
-        // ── Sequences ──
-        await step('Sequences', async () => {
-            await page.getByText('Sequences', { exact: true }).first().click()
-            await page.waitForTimeout(500)
-            await expandTree(page)
-            await selectEntry(page)
-        })
-        await shot(page, 'sequences-editor')
-
-        // ── Automations ──
-        await step('Automations', async () => {
-            await page.getByText('Automations', { exact: true }).first().click()
-            await page.waitForTimeout(500)
-            await expandTree(page)
-            await selectEntry(page)
-        })
-        await shot(page, 'automations-editor')
+        // Sequences and Automations are empty in the tutorial layout, so their existing screenshots are kept.
 
         // ── Event Handlers ──
         await step('Event Handlers', async () => {
