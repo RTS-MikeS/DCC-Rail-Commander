@@ -16,6 +16,8 @@ different for automations.
     file that links your other config files together and is not itself named after EX-RAIL's `AUTOMATION()`
     concept. See [Advanced](../config/advanced.md) for that file.
 
+The [tutorial layout](../example-layout.md) has no automations.
+
 ## Layout
 
 !!! tip "Organize with folders"

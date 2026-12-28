@@ -14,6 +14,20 @@ Monaco editor on the file's actual C++ text, for anything the form doesn't cover
     Which tab a config editor opens on (Visual or Raw) follows an app-wide [Preferences](../preferences.md)
     setting, until you pick a tab yourself for that file in the current session.
 
+## Tutorial: the M&W Railroad
+
+The [tutorial layout](../example-layout.md)'s `config.h` sets:
+
+```cpp
+#define MOTOR_SHIELD_TYPE EXCSB1_WITH_EX8874   // CSB1 with stacked shield: Tracks C and D
+#define OLED_DRIVER 132,64                     // display
+#define SCROLLMODE 1                           // By page
+#define WIFI_HOSTNAME "dccex"
+#define WIFI_SSID "MyRailroadWiFi"             // use your own
+#define WIFI_PASSWORD "changeme123"            // use your own
+#define ENABLE_WIFI true
+```
+
 ## General tab
 
 | Field | Notes |

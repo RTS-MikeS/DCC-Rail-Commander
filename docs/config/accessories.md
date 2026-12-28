@@ -29,6 +29,20 @@ Pick a board from the dropdown and click **Add Board**. The catalog includes:
   1 to 512, and each pixel gets its own VPin. The pixel count is set in the **Add Board** dialog along with
   the name and I2C address, and can be changed later on the board's row.
 
+## Tutorial: the M&W Railroad
+
+| Board | Name | VPins | I2C address | Used for |
+|---|---|---|---|---|
+| PCA9685 | Turnouts 1 | 100–115 | `0x40` | Turnout servos |
+| PCA9555 | Block Sensor 1 | 116–131 | `0x20` | Block sensors |
+| PCA9685 | Turnouts 2 | 132–147 | `0x41` | More servos |
+| PCA9555 | Sensors 1 | 148–163 | `0x21` | Panel button |
+| PCA9555 | PCA9555 | 164–179 | `0x22` | Spare |
+| NeoPixel | NeoPixel Driver | 180–279 | `0x60` | Indicator lights |
+
+Each board's VPin range starts where the previous one ends, so nothing overlaps. Give boards names that say
+what they're for; the pickers in other editors show them.
+
 ## Board fields
 
 Each added board gets its own row, with fields that vary by board type:

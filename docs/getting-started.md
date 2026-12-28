@@ -6,9 +6,9 @@ Download the installer for your platform from the [Releases page](https://github
 
 | Platform | File |
 |---|---|
-| Windows 10/11 | NSIS installer (`.exe`) — pick the **x64** build for most PCs, or **arm64** for Windows-on-ARM devices |
-| Linux | AppImage or `.deb` |
-| macOS | `.dmg` |
+| Windows 10/11 | Installer (`.exe`) — pick the **x64** build for most PCs, or **arm64** for Windows-on-ARM devices |
+
+Releases currently include Windows installers only. On Linux or macOS you have to build from source.
 
 The app is self-contained — no separate Python or Arduino toolchain install is required. A bundled Python
 interpreter and offline PlatformIO Core handle firmware compilation internally.

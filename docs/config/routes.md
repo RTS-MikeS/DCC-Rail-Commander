@@ -26,6 +26,27 @@ toggle for that route's body (see [Blocks and Raw, per route](#blocks-and-raw-pe
 Click **+**. A new route is created with the next unused ID and the description "New Route", and is selected
 for editing immediately with an empty body.
 
+## Tutorial: the M&W Railroad
+
+Two routes, each setting several turnouts from one throttle button:
+
+```cpp
+ROUTE(1, "Yard Reverse")
+THROW(yard_reverse_crossover)
+THROW(NY_Reverse)
+CLOSE(WY_1)
+DONE
+
+ROUTE(2, "Standard Loop")
+THROW(WY_1)
+THROW(Reverse_Loop_Entry)
+CLOSE(NY_Reverse)
+DONE
+```
+
+`yard_reverse_crossover` is a virtual turnout, so route 1 moves both of its servos through the
+[event handlers](event-handlers.md).
+
 ## Route fields
 
 | Field | Notes |

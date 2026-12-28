@@ -12,6 +12,8 @@ See [Routes → Blocks and Raw, per route](routes.md#blocks-and-raw-per-route) a
 [Routes → The Blocks canvas](routes.md#the-blocks-canvas) for how that works; this page only covers what's
 different for sequences.
 
+The [tutorial layout](../example-layout.md) has no sequences.
+
 ## Layout
 
 !!! tip "Organize with folders"

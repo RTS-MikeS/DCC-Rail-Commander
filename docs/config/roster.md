@@ -14,6 +14,9 @@ function count; an amber dot appears next to any entry with no alias set while *
 (see [Aliases](#aliases) below). Click **+** at the top of the sidebar to add a new entry, or click any row to
 load it into the detail panel on the right.
 
+While you drag, a **Drop here to move to the top level** strip appears, so you can always get an entry out of
+a folder.
+
 Right-click a locomotive row for **Clone** or **Delete**; right-click a group row for **Rename Group**.
 
 Locomotives and groups can also be organized into **folders** (drag a `#define` group into a folder to move all of
@@ -24,6 +27,10 @@ its locomotives together), and the search box above the tree filters by name, co
 
 Click **+**. A new entry is created with the next unused DCC address (or `1` if the roster is empty), named
 "New Loco `<address>`", and selected for editing immediately.
+
+It also gets an alias made from its name and address (such as `New_Loco_3`), so **Strict aliases** doesn't
+block your first edits. Change it, or clear it with the **×** beside the field. The alias is set once and
+doesn't follow later changes to the name.
 
 ## Locomotive fields
 
@@ -42,6 +49,16 @@ Each locomotive (that doesn't belong to a shared function list) has its own list
 - **Name** — left blank and disabled when **No Fn** is checked.
 - **Momentary** — the function is active only while held, not toggled on/off.
 - **No Fn** — marks the slot as unused, keeping the function numbering intact without assigning a name.
+
+### Quick start
+
+While a function list is empty, a **Quick start** row offers common basics. Tick **Has lights (F0)**, **Has
+sound (Bell F1, Horn F2)** or both, then click **Add basic functions**. Lights adds a Headlight on F0. Sound
+adds Bell on F1 and a momentary Horn on F2 (with sound only, F0 is left unused). Check these against your
+decoder's manual — only the F0 headlight is standardised.
+
+A `/` or `"` can't be stored in a function name, so they're replaced as you type. Typing `*` at the start of a
+name marks the function momentary.
 
 Drag a function row by its handle to reorder it; use the row at the bottom (with the next free `F` number) to
 add a new one, or press Enter while typing its name.
@@ -73,6 +90,22 @@ they can't collide with an EXRAIL command name.
 !!! note "Strict aliases"
     An app preference: when enabled, any roster entry without an alias is flagged (an amber dot in the sidebar,
     and an error if you try to save it without one).
+
+## Tutorial: the M&W Railroad
+
+Twelve locomotives, filed under `Steam`, `Diesel/Amtrak` and `Diesel/CSX`. Locomotives of the same kind share a
+function list: both Kato SD80 and Bachmann GP40 units use `LokSound5`, and the two Amtrak Chargers use
+`AMTRAK_CHARGER_ALC_42`.
+
+```cpp
+// @tree: Diesel/Amtrak
+ROSTER(301, "Amtrak Charger ALC-42 #301", AMTRAK_CHARGER_ALC_42) // TCS WOWSound
+// @tree: Diesel/Amtrak
+ROSTER(305, "Amtrak Charger ALC-42 #305", AMTRAK_CHARGER_ALC_42) // TCS WOWSound
+```
+
+**Try it:** open `Diesel/CSX`, select `CSX_1869_C_O_HERITAGE_PAINT_F` (shown as **Tsunami 2 GE ES44AC**) and
+see how one edit applies to both #1869 and #1973.
 
 ## Raw view
 

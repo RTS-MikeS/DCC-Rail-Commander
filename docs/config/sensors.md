@@ -13,16 +13,30 @@ VPin needs no declaration to be usable in `ONSENSOR`/`AT`/`IF` — see Raw view 
     [Folders and the tree](folders.md).
 
 
-Like other config files, Sensors has a **Visual** tab (the row list described below) and a **Raw** tab — a
+Like other config files, Sensors has a **Visual** tab (a tree of sensors with a form for the selected one) and a **Raw** tab — a
 Monaco text editor showing `mySensors.h` exactly as it will be written to disk. Edits made in either tab sync to
 the other.
 
 ## Adding a sensor
 
-Click **Add Sensor**. A new row is created with:
+Click **+** above the tree. A new sensor is created with:
 
 - **Pin** — the next free VPin at or above 100 (VPins 0–99 are conventionally reserved for physical MCU pins).
 - **Description** — "New Sensor".
+
+## Tutorial: the M&W Railroad
+
+| VPin | Alias | Purpose |
+|---|---|---|
+| 116 | `ReverseLoop_Diverging` | Reverse loop, diverging approach |
+| 117 | `ReverseLoop_Through` | Reverse loop, through approach |
+| 120 | `InnerLoopWest` | Reverse loop entry from the inner loop |
+| 121 | `InnerLoopNorth` | Yard approach from the inner loop |
+| 128 | `North_Siding_Main_Turnout` | North siding, through approach |
+| 129 | `North_Siding_Diverging_Turnout` | North siding, diverging approach |
+| 148 | `Crossover_Station_Toggle` | Panel button for the Station Crossover |
+
+What happens when each one triggers is in [Event Handlers](event-handlers.md#tutorial-the-mw-railroad).
 
 ## Sensor fields
 

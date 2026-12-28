@@ -71,6 +71,7 @@ extra:
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
+  - Tutorial Layout: example-layout.md
   - New Device Wizard: device-wizard.md
   - Workspace Overview: workspace-overview.md
   - Device Settings:

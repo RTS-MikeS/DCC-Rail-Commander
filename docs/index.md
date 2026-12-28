@@ -58,6 +58,12 @@ This is a **user guide** — how to use the app once it's installed. For build-f
 
 </div>
 
+## Follow along with a real layout
+
+The guide's examples come from one working layout, the **M&W Railroad**: an EX-CSB1 with twelve locomotives,
+servo turnouts and crossovers, block sensors, NeoPixel indicators, routes and event handlers. You can download
+it and open it yourself — see [Tutorial layout](example-layout.md).
+
 ## How it fits together
 
 Every board you set up gets its own independent, isolated configuration — even two configurations for the

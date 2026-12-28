@@ -12,13 +12,13 @@ accessory signals, and NeoPixel signals.
     [Folders and the tree](folders.md).
 
 
-Like other config files, Signals has a **Visual** tab (the row list described below) and a **Raw** tab — a
+Like other config files, Signals has a **Visual** tab (a tree of signals with a form for the selected one) and a **Raw** tab — a
 Monaco text editor showing `mySignals.h` exactly as it will be written to disk. Edits made in either tab sync to
 the other.
 
 ## Adding a signal
 
-Click **Add Signal**. A new row is created as a **Pins (red/amber/green)** signal with its Red, Amber, and
+Click **+** above the tree. A new signal is created as a **Pins (red/amber/green)** signal with its Red, Amber, and
 Green pins set to `0` and an empty description — choose its kind and set the real pins before saving. You can
 fill in a new signal's kind, pins or pixel, description and alias in any order.
 
@@ -50,6 +50,19 @@ pixel's VPin is the signal's ID, which `RED()`, `AMBER()`, `GREEN()` and the oth
 
 To light any pixel in a colour from a route or automation, use the **Set NeoPixel colour** block — see
 [NeoPixels in Blocks](routes.md#neopixels-in-blocks).
+
+## Tutorial: the M&W Railroad
+
+Two NeoPixels on the driver at VPin 180 show the state of the crossovers, filed in a folder called
+`Turnout Control indicators`:
+
+```cpp
+NEOPIXEL_SIGNAL(180, 0xFF0000, 0xFF6400, 0x00FF00) // Station Crossover
+NEOPIXEL_SIGNAL(181, 0xFF0000, 0xFF6400, 0x00FF00) // Rear Yard Crossover
+```
+
+Both start green (**Initial** = Green). The crossover [event handlers](event-handlers.md#tutorial-the-mw-railroad)
+turn them red when thrown and blink them while the servos move.
 
 ## Aliases
 

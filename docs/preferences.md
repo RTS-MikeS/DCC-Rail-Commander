@@ -44,7 +44,8 @@ The dialog footer also shows the app's version number (it's on the home screen t
 
 ## Updates
 
-Shows the version of DCC Rail Commander you're running, and whether a newer one is available.
+Shows the version of DCC Rail Commander you're running (and its build architecture), and whether a newer one is
+available.
 
 | Setting | Effect |
 |---|---|
@@ -55,7 +56,7 @@ When an update is found, an **Update** button appears in the header (the home sc
 you have, newest first. From there:
 
 - **Download update** downloads it in the background. You can close the dialog with **Later** while it downloads.
-- **Restart & install** closes the app, installs the update, and reopens it. The installer shows a progress
+- **Restart & install** shows a **Restarting shortly…** notice, closes the app, installs the update, and reopens it. The installer shows a progress
   window while it works, and the first launch afterwards can take a little longer while the bundled build
   tools are refreshed. If you have unsaved configuration changes, you're asked first. If you choose **Later** instead, the update installs the next time you quit.
 - **Skip this version** stops the automatic check from asking about this version again. A newer release will

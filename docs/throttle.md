@@ -49,6 +49,12 @@ test the loco.
 Functions defined as momentary in the roster act as press-and-hold — the function is on only while the button
 is held down. Other functions are latching toggle buttons: click to turn on, click again to turn off.
 
+## Tutorial: the M&W Railroad
+
+With the [tutorial layout](example-layout.md) loaded, add `Thomas` or any CSX unit from the roster. On the
+**Turnouts/Routes** tab you'll see **Yard Reverse** and **Standard Loop**, and one entry per crossover, because
+the individual servos are hidden.
+
 ## Turnouts and Routes
 
 Switch to the **Turnouts/Routes** tab (next to **Throttles**) for quick access to your layout's routes and

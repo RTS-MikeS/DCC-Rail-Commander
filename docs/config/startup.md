@@ -38,6 +38,33 @@ A read-only summary of every turnout whose default state is **THROWN** at power-
 start closed. This panel doesn't let you change anything directly; click **Edit in Turnouts →** to jump to the
 [Turnouts](turnouts.md) editor, which is where each turnout's default state is actually set.
 
+## Tutorial: the M&W Railroad
+
+All four tracks power on together. Track B uses `MAIN_AUTO` for the reverse loop. The turnout and signal
+blocks below are generated from the Turnouts and Signals editors:
+
+```cpp
+AUTOSTART
+SET_TRACK(A,MAIN)
+SET_TRACK(B,MAIN_AUTO)
+SET_TRACK(C,MAIN)
+SET_TRACK(D,MAIN)
+POWERON
+DONE
+
+AUTOSTART
+  THROW(WY_1)
+  THROW(Reverse_Loop_Entry)
+  THROW(Reverse_Loop_Entry_Instant)
+  THROW(WY_1_Instant)
+DONE
+
+AUTOSTART
+  GREEN(station_crossover)
+  GREEN(rear_yard_crossover_status)
+DONE
+```
+
 ## Raw tab
 
 Switch to **Raw** to view/edit `myStartup.h` directly. Its managed sections regenerate automatically from the

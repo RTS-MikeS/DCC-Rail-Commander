@@ -81,14 +81,13 @@ Turnouts are always the leaves of the tree.
 
 ### Moving turnouts
 
-There are two ways, both equivalent:
+**Drag and drop** a turnout (or a whole folder) onto a folder or a Virtual turnout to move it in. Drop it on
+an ordinary turnout to put it at that turnout's level, or on empty space to move it to the top level. The
+cursor shows a **+** only where the item can really be nested — a folder or a Virtual turnout — and a
+no-entry symbol where a drop isn't allowed (onto itself, or a folder into one of its own subfolders).
 
-- **Drag and drop** a turnout (or a whole folder) onto a folder or a Virtual turnout to move it in. Drop it on
-  an ordinary turnout to put it at that turnout's level, or on empty space to move it to the top level. The
-  cursor shows a **+** only where the item can really be nested — a folder or a Virtual turnout — and a
-  no-entry symbol where a drop isn't allowed (onto itself, or a folder into one of its own subfolders).
-- The **Location** drop-down on a turnout's detail panel lists **Top level**, every folder,
-  and every Virtual turnout it can go under.
+The detail panel shows where the selected turnout sits (**Folder**, or **Under** a Virtual turnout). It's a
+label only.
 
 ### Virtual turnouts as groups
 
@@ -169,6 +168,33 @@ other tools, have no tags and show as a flat list.
 !!! note "Where the tree isn't used yet"
     The throttle's turnouts list doesn't use the folder structure yet — it shows turnouts as a flat list.
 
+## Tutorial: the M&W Railroad
+
+**Station Crossover** is four servos that always move together, so they sit under one virtual turnout:
+
+```cpp
+// @tree: #14
+SERVO_TURNOUT(12, 107, 400, 261, Slow, HIDDEN)
+// @tree: #14
+SERVO_TURNOUT(13, 108, 277, 409, Slow, HIDDEN)
+// @tree: #14
+SERVO_TURNOUT(15, 109, 406, 336, Slow, HIDDEN) // crossover_1_3
+// @tree: #14
+SERVO_TURNOUT(16, 110, 331, 414, Slow, HIDDEN) // crossover_1_4
+VIRTUAL_TURNOUT(14, "Station Crossover")
+```
+
+Your throttle shows one "Station Crossover" button; the four servos are `HIDDEN`. The **Yard Reverse** and
+**Rear Yard** crossovers are built the same way.
+
+The layout also uses **hidden twins**: turnout 8, "Reverse Loop Entry", moves slowly when you operate it, while
+turnout 9 drives the same servo pin with the `Instant` profile for automation that can't wait.
+
+```cpp
+SERVO_TURNOUT(8, 106, 299, 378, Slow, "Reverse Loop Entry")
+SERVO_TURNOUT(9, 106, 299, 378, Instant, HIDDEN) // Reverse Loop Entry Instant
+```
+
 ## Turnout fields
 
 The detail panel shows the turnout's **Kind** (read-only) at the top, then its fields in one group. Every kind
@@ -184,8 +210,8 @@ and Alias sit together on the first row. The rest depend on kind:
 | **GPIO pin** | Pin (VPin). |
 | **Virtual** | None — just ID/Description/Comment/Default State. |
 
-Every kind also has a **Location** field (where the turnout sits in the tree — see
-[Organizing turnouts](#organizing-turnouts)). It doesn't affect the firmware.
+A turnout in a folder or under a Virtual turnout also shows that location as a label (see
+[Organizing turnouts](#organizing-turnouts)).
 
 ## Cloning a turnout
 

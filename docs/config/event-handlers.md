@@ -15,20 +15,19 @@ edited as one unit.
     [Folders and the tree](folders.md).
 
 
-The left sidebar has an **Add** control at the top — a dropdown of handler types, grouped by category, next
-to a **+** button — above the list of handlers already in your file. Each row shows a friendly label built
-from the handler type and its arguments (for example "On sensor changed (200)"). Click a row to load it, or
-the **×** on a row to remove it.
+The left sidebar lists the handlers already in your file. Each row shows a friendly label built from the
+handler type and its arguments (for example "On sensor changed (200)"). Click a row to load it, or the **×**
+on a row to remove it.
 
 ## Adding an event handler
 
-Pick a handler type from the dropdown, then click **+**. The new entry is seeded with default field values and
-a bare `DONE` body, and is selected for editing immediately.
+Click **+** above the tree. In the **Add Event Handler** dialog, pick a handler type (grouped by category) and
+click **Add**. The new entry is seeded with default field values and a bare `DONE` body, and is selected for
+editing immediately.
 
 ## Available handler types
 
-The dropdown lists every handler type available given your current configuration, grouped by category. Some
-examples:
+The dialog lists every handler type available given your current configuration. Some examples:
 
 | Type | Label | Arguments |
 |---|---|---|
@@ -55,13 +54,50 @@ kind exists in your project.
     the matching `ONCLOSE` / `ONTHROW` handlers are created and kept up to date for you. You can edit them here
     like any other handler.
 
-"On sensor active" is only a logical helper: it exists in the dropdown to make the "active" concept easier to
-find and understand, but it compiles to the exact same `ONBUTTON` command as "On button pressed" — there is no
-separate `ONSENSORACTIVE` EXRAIL command. Because the Blocks canvas always re-derives a block's face from the
-literal command word in its text, a handler added this way renders as "On button pressed" as soon as its Blocks
-canvas is shown — immediately after adding it, not just after a save/reload. To keep a visible trace of what was
-actually picked, the new entry's `DONE` block carries a comment bubble noting it was added as "On sensor active";
-that comment round-trips through save/reload like any other block comment, even though the hat block above it does not.
+"On sensor active" is a logical helper: it makes the "active" idea easier to find, but it compiles to the same
+`ONBUTTON` command as "On button pressed" — there is no separate EXRAIL command. The editor records your
+choice in a `// @type: sensor-active` comment above the handler, so the block keeps its "On sensor active" face
+after you save, reload or edit the body. The firmware ignores the comment.
+
+## Tutorial: the M&W Railroad
+
+The layout's handlers are filed in folders by job.
+
+**Set the turnout ahead of an approaching train** (`Auto Turnout Actions`):
+
+```cpp
+ONBUTTON(InnerLoopWest) // Throw 'Reverse Loop Entry'
+THROW(Reverse_Loop_Entry_Instant)
+DONE
+```
+
+**Work the reverse loop automatically:**
+
+```cpp
+ONSENSOR(ReverseLoop_Diverging)
+THROW(Reverse_Loop_Instant)
+CLOSE(Reverse_Loop_Entry_Instant)
+DONE
+```
+
+**Toggle a crossover from a panel button** (`Console/Buttons`):
+
+```cpp
+ONBUTTON(Crossover_Station_Toggle)
+TOGGLE_TURNOUT(crossover_1)
+DELAY(2000)
+DONE
+```
+
+**Show progress on the indicator light** (`Station Crossover`, first lines):
+
+```cpp
+ONTHROW(crossover_1)
+RED(station_crossover)
+BLINK(station_crossover, 250, 250)
+THROW(station_crossover_1_1)
+THROW(station_crossover_1_2)
+```
 
 ## Blocks and Raw, per handler
 
@@ -69,7 +105,8 @@ Each event handler has its own independent **Blocks** / **Raw** toggle, using th
 [Routes](routes.md#the-blocks-canvas): a nested category palette, an always-visible flyout, and a read-only
 output pane showing the compiled EXRAIL text. If a handler's hand-typed Raw text can't be converted to blocks,
 its **Blocks** tab is disabled and greyed out with an explanatory tooltip ("This block can't be edited
-visually yet — switch to Raw.") rather than losing or altering the text.
+visually yet — switch to Raw.") rather than losing or altering the text. The canvas only writes to a handler
+when you change something on it, so just opening handlers never rewrites them.
 
 ## Whole-file Raw view
 

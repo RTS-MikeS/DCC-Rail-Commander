@@ -21,3 +21,17 @@ Monaco editor. Once TrackManager and turnout defaults moved to [Startup](startup
     files together — it isn't a place to write EXRAIL automations. To add custom EXRAIL code, create a new file
     instead, using the **+** button under Configuration in the workspace sidebar, with a name that describes its
     purpose. It's included automatically — you don't need to edit `myAutomation.h` to wire it in.
+
+## Tutorial: the M&W Railroad
+
+The layout's `myAutomation.h` holds nothing hand-written: an include list, then the HAL Devices block.
+
+```cpp
+#include "myRoster.h"
+#include "myTurnouts.h"
+#include "myStartup.h"
+#include "mySignals.h"
+#include "myRoutes.h"
+#include "myEvents.h"
+#include "myAliases.h"
+```

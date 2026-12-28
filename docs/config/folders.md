@@ -20,6 +20,12 @@ organized into folders instead of one long list. The same tree controls work the
     Folders exist only to help *you* find things in the editor. (The one exception is a Virtual turnout's
     children — see [Turnouts](turnouts.md#virtual-turnouts-as-groups).)
 
+## Tutorial: the M&W Railroad
+
+The [tutorial layout](../example-layout.md) shows the usual ways to group: the roster by locomotive type
+(`Diesel/CSX`, `Steam`), event handlers by job (`Auto Turnout Actions`, `Console/Buttons`), aliases by object
+type, and turnouts under [virtual turnouts](turnouts.md#virtual-turnouts-as-groups).
+
 ## Expanding and collapsing
 
 Every tree starts **collapsed**, so a big layout opens as a short list of folders instead of a wall of
@@ -52,8 +58,20 @@ Every tree is sorted **alphabetically**, ignoring case, with numbers in natural 
   entry would land in is **outlined**; drop on blank space in the panel to move it back to the top level.
   Pressing Esc or releasing outside the panel cancels the drag and moves nothing.
 - Folders show a folder icon and a count of the entries inside them.
-- Where an editor has a **Location** drop-down on an entry's detail panel, it lists **Top level** and every
-  folder, as another way to move the entry.
+- An entry's detail panel shows which folder it's in. It's a label only — drag the entry in the tree to move
+  it.
+
+### Right-click menu
+
+Right-click in a tree for the actions that apply to what you clicked:
+
+| Right-click on | Actions |
+|---|---|
+| An entry | **Delete** |
+| A folder | **Add** an entry into it, **New Folder…**, **Rename Folder…**, **Delete Folder** |
+| Blank space | **Add** an entry at the top level, **New Folder…** |
+
+The Roster and Turnouts trees have their own menus — see [Roster](roster.md) and [Turnouts](turnouts.md).
 
 ### Resizing the tree
 

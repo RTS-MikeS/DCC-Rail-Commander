@@ -15,6 +15,20 @@ Route, Sequence, Automation), and you can rearrange them like any other tree. Th
 sorted alphabetically (see [Expanding and collapsing](folders.md#expanding-and-collapsing)). The order of
 the `ALIAS` lines written to `myAliases.h` follows **Alias sort order** in [Preferences](../preferences.md).
 
+## Tutorial: the M&W Railroad
+
+Every locomotive, turnout, sensor, signal and route has an alias, so the event handlers read as plain names:
+`THROW(Reverse_Loop_Entry_Instant)` rather than `THROW(9)`. They're filed by type:
+
+```cpp
+// @tree: Sensors
+ALIAS(InnerLoopWest, 120) // type: Sensor
+// @tree: Turnouts
+ALIAS(WY_1, 5) // type: Turnout
+// @tree: Routes
+ALIAS(standard_loop, 2) // type: Route
+```
+
 ## Adding an alias
 
 Click **+** in the Aliases list to open the **Add Alias** dialog:
