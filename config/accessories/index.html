@@ -340,6 +340,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../example-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../device-wizard/" class="md-nav__link">
         
   
@@ -414,10 +441,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked="">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked="">
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -435,8 +462,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -556,6 +583,17 @@
     <span class="md-ellipsis">
       
         Adding a board
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
       
     </span>
   </a>
@@ -704,10 +742,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7">
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -725,8 +763,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1180,6 +1218,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#board-fields" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1256,6 +1305,64 @@ boards and the next free VPin — useful when choosing a <strong>VPin Start</str
   1 to 512, and each pixel gets its own VPin. The pixel count is set in the <strong>Add Board</strong> dialog along with
   the name and I2C address, and can be changed later on the board's row.</li>
 </ul>
+<h2 id="tutorial-the-mw-railroad">Tutorial: the M&amp;W Railroad<a class="headerlink" href="#tutorial-the-mw-railroad" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Board</th>
+<th>Name</th>
+<th>VPins</th>
+<th>I2C address</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PCA9685</td>
+<td>Turnouts 1</td>
+<td>100–115</td>
+<td><code>0x40</code></td>
+<td>Turnout servos</td>
+</tr>
+<tr>
+<td>PCA9555</td>
+<td>Block Sensor 1</td>
+<td>116–131</td>
+<td><code>0x20</code></td>
+<td>Block sensors</td>
+</tr>
+<tr>
+<td>PCA9685</td>
+<td>Turnouts 2</td>
+<td>132–147</td>
+<td><code>0x41</code></td>
+<td>More servos</td>
+</tr>
+<tr>
+<td>PCA9555</td>
+<td>Sensors 1</td>
+<td>148–163</td>
+<td><code>0x21</code></td>
+<td>Panel button</td>
+</tr>
+<tr>
+<td>PCA9555</td>
+<td>PCA9555</td>
+<td>164–179</td>
+<td><code>0x22</code></td>
+<td>Spare</td>
+</tr>
+<tr>
+<td>NeoPixel</td>
+<td>NeoPixel Driver</td>
+<td>180–279</td>
+<td><code>0x60</code></td>
+<td>Indicator lights</td>
+</tr>
+</tbody>
+</table>
+<p>Each board's VPin range starts where the previous one ends, so nothing overlaps. Give boards names that say
+what they're for; the pickers in other editors show them.</p>
 <h2 id="board-fields">Board fields<a class="headerlink" href="#board-fields" title="Permanent link">¶</a></h2>
 <p>Each added board gets its own row, with fields that vary by board type:</p>
 <table>

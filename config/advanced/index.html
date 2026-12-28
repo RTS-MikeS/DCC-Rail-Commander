@@ -340,6 +340,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../example-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../device-wizard/" class="md-nav__link">
         
   
@@ -414,10 +441,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked="">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked="">
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -435,8 +462,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -607,6 +634,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -660,10 +698,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7">
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -681,8 +719,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1124,6 +1162,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1165,6 +1214,16 @@ files together — it isn't a place to write EXRAIL automations. To add custom E
 instead, using the <strong>+</strong> button under Configuration in the workspace sidebar, with a name that describes its
 purpose. It's included automatically — you don't need to edit <code>myAutomation.h</code> to wire it in.</p>
 </div>
+<h2 id="tutorial-the-mw-railroad">Tutorial: the M&amp;W Railroad<a class="headerlink" href="#tutorial-the-mw-railroad" title="Permanent link">¶</a></h2>
+<p>The layout's <code>myAutomation.h</code> holds nothing hand-written: an include list, then the HAL Devices block.</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">"myRoster.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"myTurnouts.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"myStartup.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"mySignals.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"myRoutes.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"myEvents.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"myAliases.h"</span>
+</code></pre></div>
 
 
 

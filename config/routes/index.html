@@ -340,6 +340,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../example-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../device-wizard/" class="md-nav__link">
         
   
@@ -412,10 +439,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -433,8 +460,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -602,10 +629,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked="">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked="">
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -623,8 +650,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -828,6 +855,17 @@
     <span class="md-ellipsis">
       
         Adding a route
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
       
     </span>
   </a>
@@ -1230,6 +1268,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#route-fields" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1352,6 +1401,22 @@ toggle for that route's body (see <a href="#blocks-and-raw-per-route">Blocks and
 <h2 id="adding-a-route">Adding a route<a class="headerlink" href="#adding-a-route" title="Permanent link">¶</a></h2>
 <p>Click <strong>+</strong>. A new route is created with the next unused ID and the description "New Route", and is selected
 for editing immediately with an empty body.</p>
+<h2 id="tutorial-the-mw-railroad">Tutorial: the M&amp;W Railroad<a class="headerlink" href="#tutorial-the-mw-railroad" title="Permanent link">¶</a></h2>
+<p>Two routes, each setting several turnouts from one throttle button:</p>
+<div class="highlight"><pre><span></span><code><span class="n">ROUTE</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"Yard Reverse"</span><span class="p">)</span>
+<span class="n">THROW</span><span class="p">(</span><span class="n">yard_reverse_crossover</span><span class="p">)</span>
+<span class="n">THROW</span><span class="p">(</span><span class="n">NY_Reverse</span><span class="p">)</span>
+<span class="n">CLOSE</span><span class="p">(</span><span class="n">WY_1</span><span class="p">)</span>
+<span class="n">DONE</span>
+
+<span class="n">ROUTE</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="s">"Standard Loop"</span><span class="p">)</span>
+<span class="n">THROW</span><span class="p">(</span><span class="n">WY_1</span><span class="p">)</span>
+<span class="n">THROW</span><span class="p">(</span><span class="n">Reverse_Loop_Entry</span><span class="p">)</span>
+<span class="n">CLOSE</span><span class="p">(</span><span class="n">NY_Reverse</span><span class="p">)</span>
+<span class="n">DONE</span>
+</code></pre></div>
+<p><code>yard_reverse_crossover</code> is a virtual turnout, so route 1 moves both of its servos through the
+<a href="../event-handlers/">event handlers</a>.</p>
 <h2 id="route-fields">Route fields<a class="headerlink" href="#route-fields" title="Permanent link">¶</a></h2>
 <table>
 <thead>

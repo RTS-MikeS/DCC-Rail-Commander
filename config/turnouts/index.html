@@ -340,6 +340,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../example-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../device-wizard/" class="md-nav__link">
         
   
@@ -412,10 +439,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -433,8 +460,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -602,10 +629,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked="">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked="">
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -623,8 +650,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -808,6 +835,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1335,6 +1373,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#turnout-fields" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1523,15 +1572,12 @@ turnout</strong>.</p>
   its row. With a turnout selected, <strong>+</strong> adds the new turnout next to it.</li>
 </ul>
 <h3 id="moving-turnouts">Moving turnouts<a class="headerlink" href="#moving-turnouts" title="Permanent link">¶</a></h3>
-<p>There are two ways, both equivalent:</p>
-<ul>
-<li><strong>Drag and drop</strong> a turnout (or a whole folder) onto a folder or a Virtual turnout to move it in. Drop it on
-  an ordinary turnout to put it at that turnout's level, or on empty space to move it to the top level. The
-  cursor shows a <strong>+</strong> only where the item can really be nested — a folder or a Virtual turnout — and a
-  no-entry symbol where a drop isn't allowed (onto itself, or a folder into one of its own subfolders).</li>
-<li>The <strong>Location</strong> drop-down on a turnout's detail panel lists <strong>Top level</strong>, every folder,
-  and every Virtual turnout it can go under.</li>
-</ul>
+<p><strong>Drag and drop</strong> a turnout (or a whole folder) onto a folder or a Virtual turnout to move it in. Drop it on
+an ordinary turnout to put it at that turnout's level, or on empty space to move it to the top level. The
+cursor shows a <strong>+</strong> only where the item can really be nested — a folder or a Virtual turnout — and a
+no-entry symbol where a drop isn't allowed (onto itself, or a folder into one of its own subfolders).</p>
+<p>The detail panel shows where the selected turnout sits (<strong>Folder</strong>, or <strong>Under</strong> a Virtual turnout). It's a
+label only.</p>
 <h3 id="virtual-turnouts-as-groups">Virtual turnouts as groups<a class="headerlink" href="#virtual-turnouts-as-groups" title="Permanent link">¶</a></h3>
 <p>A Virtual turnout can also be a branch: place other turnouts under it and they become its children. Use this
 when one throw/close of a virtual turnout should drive several real turnouts — for example a single "Yard Hub"
@@ -1620,6 +1666,25 @@ other tools, have no tags and show as a flat list.</p>
 <p class="admonition-title">Where the tree isn't used yet</p>
 <p>The throttle's turnouts list doesn't use the folder structure yet — it shows turnouts as a flat list.</p>
 </div>
+<h2 id="tutorial-the-mw-railroad">Tutorial: the M&amp;W Railroad<a class="headerlink" href="#tutorial-the-mw-railroad" title="Permanent link">¶</a></h2>
+<p><strong>Station Crossover</strong> is four servos that always move together, so they sit under one virtual turnout:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// @tree: #14</span>
+<span class="n">SERVO_TURNOUT</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">107</span><span class="p">,</span><span class="w"> </span><span class="mi">400</span><span class="p">,</span><span class="w"> </span><span class="mi">261</span><span class="p">,</span><span class="w"> </span><span class="n">Slow</span><span class="p">,</span><span class="w"> </span><span class="n">HIDDEN</span><span class="p">)</span>
+<span class="c1">// @tree: #14</span>
+<span class="n">SERVO_TURNOUT</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span><span class="w"> </span><span class="mi">108</span><span class="p">,</span><span class="w"> </span><span class="mi">277</span><span class="p">,</span><span class="w"> </span><span class="mi">409</span><span class="p">,</span><span class="w"> </span><span class="n">Slow</span><span class="p">,</span><span class="w"> </span><span class="n">HIDDEN</span><span class="p">)</span>
+<span class="c1">// @tree: #14</span>
+<span class="n">SERVO_TURNOUT</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="w"> </span><span class="mi">109</span><span class="p">,</span><span class="w"> </span><span class="mi">406</span><span class="p">,</span><span class="w"> </span><span class="mi">336</span><span class="p">,</span><span class="w"> </span><span class="n">Slow</span><span class="p">,</span><span class="w"> </span><span class="n">HIDDEN</span><span class="p">)</span><span class="w"> </span><span class="c1">// crossover_1_3</span>
+<span class="c1">// @tree: #14</span>
+<span class="n">SERVO_TURNOUT</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="mi">110</span><span class="p">,</span><span class="w"> </span><span class="mi">331</span><span class="p">,</span><span class="w"> </span><span class="mi">414</span><span class="p">,</span><span class="w"> </span><span class="n">Slow</span><span class="p">,</span><span class="w"> </span><span class="n">HIDDEN</span><span class="p">)</span><span class="w"> </span><span class="c1">// crossover_1_4</span>
+<span class="n">VIRTUAL_TURNOUT</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span><span class="w"> </span><span class="s">"Station Crossover"</span><span class="p">)</span>
+</code></pre></div>
+<p>Your throttle shows one "Station Crossover" button; the four servos are <code>HIDDEN</code>. The <strong>Yard Reverse</strong> and
+<strong>Rear Yard</strong> crossovers are built the same way.</p>
+<p>The layout also uses <strong>hidden twins</strong>: turnout 8, "Reverse Loop Entry", moves slowly when you operate it, while
+turnout 9 drives the same servo pin with the <code>Instant</code> profile for automation that can't wait.</p>
+<div class="highlight"><pre><span></span><code><span class="n">SERVO_TURNOUT</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">106</span><span class="p">,</span><span class="w"> </span><span class="mi">299</span><span class="p">,</span><span class="w"> </span><span class="mi">378</span><span class="p">,</span><span class="w"> </span><span class="n">Slow</span><span class="p">,</span><span class="w"> </span><span class="s">"Reverse Loop Entry"</span><span class="p">)</span>
+<span class="n">SERVO_TURNOUT</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">106</span><span class="p">,</span><span class="w"> </span><span class="mi">299</span><span class="p">,</span><span class="w"> </span><span class="mi">378</span><span class="p">,</span><span class="w"> </span><span class="n">Instant</span><span class="p">,</span><span class="w"> </span><span class="n">HIDDEN</span><span class="p">)</span><span class="w"> </span><span class="c1">// Reverse Loop Entry Instant</span>
+</code></pre></div>
 <h2 id="turnout-fields">Turnout fields<a class="headerlink" href="#turnout-fields" title="Permanent link">¶</a></h2>
 <p>The detail panel shows the turnout's <strong>Kind</strong> (read-only) at the top, then its fields in one group. Every kind
 shares <strong>ID</strong> (must be unique — saving with a duplicate ID shows an error naming the conflicting turnout),
@@ -1655,8 +1720,8 @@ and Alias sit together on the first row. The rest depend on kind:</p>
 </tr>
 </tbody>
 </table>
-<p>Every kind also has a <strong>Location</strong> field (where the turnout sits in the tree — see
-<a href="#organizing-turnouts">Organizing turnouts</a>). It doesn't affect the firmware.</p>
+<p>A turnout in a folder or under a Virtual turnout also shows that location as a label (see
+<a href="#organizing-turnouts">Organizing turnouts</a>).</p>
 <h2 id="cloning-a-turnout">Cloning a turnout<a class="headerlink" href="#cloning-a-turnout" title="Permanent link">¶</a></h2>
 <p><strong>Clone…</strong> (in a row's <strong>⋯</strong> menu) opens a <strong>Clone Turnout</strong> dialog that creates a second turnout on the same
 pin/address. Enter a new <strong>ID</strong>, choose a <strong>Profile</strong> (Servo only), and leave <strong>Hidden from throttles</strong> ticked

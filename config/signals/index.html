@@ -340,6 +340,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../example-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../device-wizard/" class="md-nav__link">
         
   
@@ -412,10 +439,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -433,8 +460,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -602,10 +629,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked="">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked="">
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -623,8 +650,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -822,6 +849,17 @@
     <span class="md-ellipsis">
       
         NeoPixel signals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
       
     </span>
   </a>
@@ -1213,6 +1251,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#aliases" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1264,11 +1313,11 @@ accessory signals, and NeoPixel signals.</p>
 <p>This editor's sidebar is a tree: group signals into folders and drag them around. See
 <a href="../folders/">Folders and the tree</a>.</p>
 </div>
-<p>Like other config files, Signals has a <strong>Visual</strong> tab (the row list described below) and a <strong>Raw</strong> tab — a
+<p>Like other config files, Signals has a <strong>Visual</strong> tab (a tree of signals with a form for the selected one) and a <strong>Raw</strong> tab — a
 Monaco text editor showing <code>mySignals.h</code> exactly as it will be written to disk. Edits made in either tab sync to
 the other.</p>
 <h2 id="adding-a-signal">Adding a signal<a class="headerlink" href="#adding-a-signal" title="Permanent link">¶</a></h2>
-<p>Click <strong>Add Signal</strong>. A new row is created as a <strong>Pins (red/amber/green)</strong> signal with its Red, Amber, and
+<p>Click <strong>+</strong> above the tree. A new signal is created as a <strong>Pins (red/amber/green)</strong> signal with its Red, Amber, and
 Green pins set to <code>0</code> and an empty description — choose its kind and set the real pins before saving. You can
 fill in a new signal's kind, pins or pixel, description and alias in any order.</p>
 <h2 id="signal-kinds">Signal kinds<a class="headerlink" href="#signal-kinds" title="Permanent link">¶</a></h2>
@@ -1311,6 +1360,14 @@ pixel's VPin is the signal's ID, which <code>RED()</code>, <code>AMBER()</code>,
 </ul>
 <p>To light any pixel in a colour from a route or automation, use the <strong>Set NeoPixel colour</strong> block — see
 <a href="../routes/#neopixels-in-blocks">NeoPixels in Blocks</a>.</p>
+<h2 id="tutorial-the-mw-railroad">Tutorial: the M&amp;W Railroad<a class="headerlink" href="#tutorial-the-mw-railroad" title="Permanent link">¶</a></h2>
+<p>Two NeoPixels on the driver at VPin 180 show the state of the crossovers, filed in a folder called
+<code>Turnout Control indicators</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="n">NEOPIXEL_SIGNAL</span><span class="p">(</span><span class="mi">180</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFF0000</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFF6400</span><span class="p">,</span><span class="w"> </span><span class="mh">0x00FF00</span><span class="p">)</span><span class="w"> </span><span class="c1">// Station Crossover</span>
+<span class="n">NEOPIXEL_SIGNAL</span><span class="p">(</span><span class="mi">181</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFF0000</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFF6400</span><span class="p">,</span><span class="w"> </span><span class="mh">0x00FF00</span><span class="p">)</span><span class="w"> </span><span class="c1">// Rear Yard Crossover</span>
+</code></pre></div>
+<p>Both start green (<strong>Initial</strong> = Green). The crossover <a href="../event-handlers/#tutorial-the-mw-railroad">event handlers</a>
+turn them red when thrown and blink them while the servos move.</p>
 <h2 id="aliases">Aliases<a class="headerlink" href="#aliases" title="Permanent link">¶</a></h2>
 <p>Any signal can have an alias — a name EX-RAIL commands (<code>RED</code>, <code>AMBER</code>, <code>GREEN</code>, <code>IFRED</code>…) and other config
 files can use instead of the signal's ID. Aliases must start with a letter or underscore and contain only

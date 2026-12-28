@@ -340,6 +340,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../example-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../device-wizard/" class="md-nav__link">
         
   
@@ -412,10 +439,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -433,8 +460,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -602,10 +629,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked="">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked="">
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -623,8 +650,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -936,6 +963,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#adding-an-alias" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1169,6 +1207,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#adding-an-alias" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1244,6 +1293,16 @@ the right. New aliases are filed in a folder named for their target type (Roster
 Route, Sequence, Automation), and you can rearrange them like any other tree. The tree starts collapsed and is
 sorted alphabetically (see <a href="../folders/#expanding-and-collapsing">Expanding and collapsing</a>). The order of
 the <code>ALIAS</code> lines written to <code>myAliases.h</code> follows <strong>Alias sort order</strong> in <a href="../../preferences/">Preferences</a>.</p>
+<h2 id="tutorial-the-mw-railroad">Tutorial: the M&amp;W Railroad<a class="headerlink" href="#tutorial-the-mw-railroad" title="Permanent link">¶</a></h2>
+<p>Every locomotive, turnout, sensor, signal and route has an alias, so the event handlers read as plain names:
+<code>THROW(Reverse_Loop_Entry_Instant)</code> rather than <code>THROW(9)</code>. They're filed by type:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// @tree: Sensors</span>
+<span class="n">ALIAS</span><span class="p">(</span><span class="n">InnerLoopWest</span><span class="p">,</span><span class="w"> </span><span class="mi">120</span><span class="p">)</span><span class="w"> </span><span class="c1">// type: Sensor</span>
+<span class="c1">// @tree: Turnouts</span>
+<span class="n">ALIAS</span><span class="p">(</span><span class="n">WY_1</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="c1">// type: Turnout</span>
+<span class="c1">// @tree: Routes</span>
+<span class="n">ALIAS</span><span class="p">(</span><span class="n">standard_loop</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="c1">// type: Route</span>
+</code></pre></div>
 <h2 id="adding-an-alias">Adding an alias<a class="headerlink" href="#adding-an-alias" title="Permanent link">¶</a></h2>
 <p>Click <strong>+</strong> in the Aliases list to open the <strong>Add Alias</strong> dialog:</p>
 <ol>

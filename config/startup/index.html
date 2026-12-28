@@ -340,6 +340,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../example-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../device-wizard/" class="md-nav__link">
         
   
@@ -414,10 +441,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked="">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked="">
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -435,8 +462,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -602,6 +629,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#raw-tab" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -693,10 +731,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7">
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -714,8 +752,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1180,6 +1218,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#raw-tab" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1272,6 +1321,29 @@ C/D.</p>
 <p>A read-only summary of every turnout whose default state is <strong>THROWN</strong> at power-on — turnouts not listed here
 start closed. This panel doesn't let you change anything directly; click <strong>Edit in Turnouts →</strong> to jump to the
 <a href="../turnouts/">Turnouts</a> editor, which is where each turnout's default state is actually set.</p>
+<h2 id="tutorial-the-mw-railroad">Tutorial: the M&amp;W Railroad<a class="headerlink" href="#tutorial-the-mw-railroad" title="Permanent link">¶</a></h2>
+<p>All four tracks power on together. Track B uses <code>MAIN_AUTO</code> for the reverse loop. The turnout and signal
+blocks below are generated from the Turnouts and Signals editors:</p>
+<div class="highlight"><pre><span></span><code><span class="n">AUTOSTART</span>
+<span class="n">SET_TRACK</span><span class="p">(</span><span class="n">A</span><span class="p">,</span><span class="n">MAIN</span><span class="p">)</span>
+<span class="n">SET_TRACK</span><span class="p">(</span><span class="n">B</span><span class="p">,</span><span class="n">MAIN_AUTO</span><span class="p">)</span>
+<span class="n">SET_TRACK</span><span class="p">(</span><span class="n">C</span><span class="p">,</span><span class="n">MAIN</span><span class="p">)</span>
+<span class="n">SET_TRACK</span><span class="p">(</span><span class="n">D</span><span class="p">,</span><span class="n">MAIN</span><span class="p">)</span>
+<span class="n">POWERON</span>
+<span class="n">DONE</span>
+
+<span class="n">AUTOSTART</span>
+<span class="w">  </span><span class="n">THROW</span><span class="p">(</span><span class="n">WY_1</span><span class="p">)</span>
+<span class="w">  </span><span class="n">THROW</span><span class="p">(</span><span class="n">Reverse_Loop_Entry</span><span class="p">)</span>
+<span class="w">  </span><span class="n">THROW</span><span class="p">(</span><span class="n">Reverse_Loop_Entry_Instant</span><span class="p">)</span>
+<span class="w">  </span><span class="n">THROW</span><span class="p">(</span><span class="n">WY_1_Instant</span><span class="p">)</span>
+<span class="n">DONE</span>
+
+<span class="n">AUTOSTART</span>
+<span class="w">  </span><span class="n">GREEN</span><span class="p">(</span><span class="n">station_crossover</span><span class="p">)</span>
+<span class="w">  </span><span class="n">GREEN</span><span class="p">(</span><span class="n">rear_yard_crossover_status</span><span class="p">)</span>
+<span class="n">DONE</span>
+</code></pre></div>
 <h2 id="raw-tab">Raw tab<a class="headerlink" href="#raw-tab" title="Permanent link">¶</a></h2>
 <p>Switch to <strong>Raw</strong> to view/edit <code>myStartup.h</code> directly. Its managed sections regenerate automatically from the
 Visual forms above, from turnout defaults, and from each NeoPixel signal's <strong>Initial</strong> setting on the

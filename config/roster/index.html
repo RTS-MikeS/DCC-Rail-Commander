@@ -340,6 +340,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../example-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../device-wizard/" class="md-nav__link">
         
   
@@ -412,10 +439,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -433,8 +460,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -602,10 +629,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked="">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked="">
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -623,8 +650,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -742,6 +769,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Functions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#quick-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quick start
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -760,6 +804,17 @@
     <span class="md-ellipsis">
       
         Aliases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
       
     </span>
   </a>
@@ -1221,6 +1276,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Functions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#quick-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quick start
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1239,6 +1311,17 @@
     <span class="md-ellipsis">
       
         Aliases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
       
     </span>
   </a>
@@ -1287,6 +1370,8 @@ locomotive appears at the top level. Each locomotive row shows its name, DCC add
 function count; an amber dot appears next to any entry with no alias set while <strong>Strict aliases</strong> is enabled
 (see <a href="#aliases">Aliases</a> below). Click <strong>+</strong> at the top of the sidebar to add a new entry, or click any row to
 load it into the detail panel on the right.</p>
+<p>While you drag, a <strong>Drop here to move to the top level</strong> strip appears, so you can always get an entry out of
+a folder.</p>
 <p>Right-click a locomotive row for <strong>Clone</strong> or <strong>Delete</strong>; right-click a group row for <strong>Rename Group</strong>.</p>
 <p>Locomotives and groups can also be organized into <strong>folders</strong> (drag a <code>#define</code> group into a folder to move all of
 its locomotives together), and the search box above the tree filters by name, comment or DCC ID — see
@@ -1294,6 +1379,9 @@ its locomotives together), and the search box above the tree filters by name, co
 <h2 id="adding-a-locomotive">Adding a locomotive<a class="headerlink" href="#adding-a-locomotive" title="Permanent link">¶</a></h2>
 <p>Click <strong>+</strong>. A new entry is created with the next unused DCC address (or <code>1</code> if the roster is empty), named
 "New Loco <code>&lt;address&gt;</code>", and selected for editing immediately.</p>
+<p>It also gets an alias made from its name and address (such as <code>New_Loco_3</code>), so <strong>Strict aliases</strong> doesn't
+block your first edits. Change it, or clear it with the <strong>×</strong> beside the field. The alias is set once and
+doesn't follow later changes to the name.</p>
 <h2 id="locomotive-fields">Locomotive fields<a class="headerlink" href="#locomotive-fields" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -1329,6 +1417,13 @@ its locomotives together), and the search box above the tree filters by name, co
 <li><strong>Momentary</strong> — the function is active only while held, not toggled on/off.</li>
 <li><strong>No Fn</strong> — marks the slot as unused, keeping the function numbering intact without assigning a name.</li>
 </ul>
+<h3 id="quick-start">Quick start<a class="headerlink" href="#quick-start" title="Permanent link">¶</a></h3>
+<p>While a function list is empty, a <strong>Quick start</strong> row offers common basics. Tick <strong>Has lights (F0)</strong>, <strong>Has
+sound (Bell F1, Horn F2)</strong> or both, then click <strong>Add basic functions</strong>. Lights adds a Headlight on F0. Sound
+adds Bell on F1 and a momentary Horn on F2 (with sound only, F0 is left unused). Check these against your
+decoder's manual — only the F0 headlight is standardised.</p>
+<p>A <code>/</code> or <code>"</code> can't be stored in a function name, so they're replaced as you type. Typing <code>*</code> at the start of a
+name marks the function momentary.</p>
 <p>Drag a function row by its handle to reorder it; use the row at the bottom (with the next free <code>F</code> number) to
 add a new one, or press Enter while typing its name.</p>
 <h2 id="shared-function-lists">Shared function lists<a class="headerlink" href="#shared-function-lists" title="Permanent link">¶</a></h2>
@@ -1355,6 +1450,17 @@ they can't collide with an EXRAIL command name.</p>
 <p>An app preference: when enabled, any roster entry without an alias is flagged (an amber dot in the sidebar,
 and an error if you try to save it without one).</p>
 </div>
+<h2 id="tutorial-the-mw-railroad">Tutorial: the M&amp;W Railroad<a class="headerlink" href="#tutorial-the-mw-railroad" title="Permanent link">¶</a></h2>
+<p>Twelve locomotives, filed under <code>Steam</code>, <code>Diesel/Amtrak</code> and <code>Diesel/CSX</code>. Locomotives of the same kind share a
+function list: both Kato SD80 and Bachmann GP40 units use <code>LokSound5</code>, and the two Amtrak Chargers use
+<code>AMTRAK_CHARGER_ALC_42</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// @tree: Diesel/Amtrak</span>
+<span class="n">ROSTER</span><span class="p">(</span><span class="mi">301</span><span class="p">,</span><span class="w"> </span><span class="s">"Amtrak Charger ALC-42 #301"</span><span class="p">,</span><span class="w"> </span><span class="n">AMTRAK_CHARGER_ALC_42</span><span class="p">)</span><span class="w"> </span><span class="c1">// TCS WOWSound</span>
+<span class="c1">// @tree: Diesel/Amtrak</span>
+<span class="n">ROSTER</span><span class="p">(</span><span class="mi">305</span><span class="p">,</span><span class="w"> </span><span class="s">"Amtrak Charger ALC-42 #305"</span><span class="p">,</span><span class="w"> </span><span class="n">AMTRAK_CHARGER_ALC_42</span><span class="p">)</span><span class="w"> </span><span class="c1">// TCS WOWSound</span>
+</code></pre></div>
+<p><strong>Try it:</strong> open <code>Diesel/CSX</code>, select <code>CSX_1869_C_O_HERITAGE_PAINT_F</code> (shown as <strong>Tsunami 2 GE ES44AC</strong>) and
+see how one edit applies to both #1869 and #1973.</p>
 <h2 id="raw-view">Raw view<a class="headerlink" href="#raw-view" title="Permanent link">¶</a></h2>
 <p>Switch to the <strong>Raw</strong> tab to edit <code>myRoster.h</code> directly in a Monaco editor. Lines that can't be parsed back
 into the visual model are automatically commented out with <code>// [INVALID]</code> and a toast notification appears so

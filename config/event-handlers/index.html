@@ -340,6 +340,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../example-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../device-wizard/" class="md-nav__link">
         
   
@@ -412,10 +439,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -433,8 +460,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -602,10 +629,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked="">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked="">
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -623,8 +650,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -930,6 +957,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#blocks-and-raw-per-handler" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1191,6 +1229,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#blocks-and-raw-per-handler" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1245,16 +1294,15 @@ edited as one unit.</p>
 <p>This editor's sidebar is a tree: group event handlers into folders and drag them around. See
 <a href="../folders/">Folders and the tree</a>.</p>
 </div>
-<p>The left sidebar has an <strong>Add</strong> control at the top — a dropdown of handler types, grouped by category, next
-to a <strong>+</strong> button — above the list of handlers already in your file. Each row shows a friendly label built
-from the handler type and its arguments (for example "On sensor changed (200)"). Click a row to load it, or
-the <strong>×</strong> on a row to remove it.</p>
+<p>The left sidebar lists the handlers already in your file. Each row shows a friendly label built from the
+handler type and its arguments (for example "On sensor changed (200)"). Click a row to load it, or the <strong>×</strong>
+on a row to remove it.</p>
 <h2 id="adding-an-event-handler">Adding an event handler<a class="headerlink" href="#adding-an-event-handler" title="Permanent link">¶</a></h2>
-<p>Pick a handler type from the dropdown, then click <strong>+</strong>. The new entry is seeded with default field values and
-a bare <code>DONE</code> body, and is selected for editing immediately.</p>
+<p>Click <strong>+</strong> above the tree. In the <strong>Add Event Handler</strong> dialog, pick a handler type (grouped by category) and
+click <strong>Add</strong>. The new entry is seeded with default field values and a bare <code>DONE</code> body, and is selected for
+editing immediately.</p>
 <h2 id="available-handler-types">Available handler types<a class="headerlink" href="#available-handler-types" title="Permanent link">¶</a></h2>
-<p>The dropdown lists every handler type available given your current configuration, grouped by category. Some
-examples:</p>
+<p>The dialog lists every handler type available given your current configuration. Some examples:</p>
 <table>
 <thead>
 <tr>
@@ -1344,19 +1392,43 @@ kind exists in your project.</p>
 the matching <code>ONCLOSE</code> / <code>ONTHROW</code> handlers are created and kept up to date for you. You can edit them here
 like any other handler.</p>
 </div>
-<p>"On sensor active" is only a logical helper: it exists in the dropdown to make the "active" concept easier to
-find and understand, but it compiles to the exact same <code>ONBUTTON</code> command as "On button pressed" — there is no
-separate <code>ONSENSORACTIVE</code> EXRAIL command. Because the Blocks canvas always re-derives a block's face from the
-literal command word in its text, a handler added this way renders as "On button pressed" as soon as its Blocks
-canvas is shown — immediately after adding it, not just after a save/reload. To keep a visible trace of what was
-actually picked, the new entry's <code>DONE</code> block carries a comment bubble noting it was added as "On sensor active";
-that comment round-trips through save/reload like any other block comment, even though the hat block above it does not.</p>
+<p>"On sensor active" is a logical helper: it makes the "active" idea easier to find, but it compiles to the same
+<code>ONBUTTON</code> command as "On button pressed" — there is no separate EXRAIL command. The editor records your
+choice in a <code>// @type: sensor-active</code> comment above the handler, so the block keeps its "On sensor active" face
+after you save, reload or edit the body. The firmware ignores the comment.</p>
+<h2 id="tutorial-the-mw-railroad">Tutorial: the M&amp;W Railroad<a class="headerlink" href="#tutorial-the-mw-railroad" title="Permanent link">¶</a></h2>
+<p>The layout's handlers are filed in folders by job.</p>
+<p><strong>Set the turnout ahead of an approaching train</strong> (<code>Auto Turnout Actions</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="n">ONBUTTON</span><span class="p">(</span><span class="n">InnerLoopWest</span><span class="p">)</span><span class="w"> </span><span class="c1">// Throw 'Reverse Loop Entry'</span>
+<span class="n">THROW</span><span class="p">(</span><span class="n">Reverse_Loop_Entry_Instant</span><span class="p">)</span>
+<span class="n">DONE</span>
+</code></pre></div>
+<p><strong>Work the reverse loop automatically:</strong></p>
+<div class="highlight"><pre><span></span><code><span class="n">ONSENSOR</span><span class="p">(</span><span class="n">ReverseLoop_Diverging</span><span class="p">)</span>
+<span class="n">THROW</span><span class="p">(</span><span class="n">Reverse_Loop_Instant</span><span class="p">)</span>
+<span class="n">CLOSE</span><span class="p">(</span><span class="n">Reverse_Loop_Entry_Instant</span><span class="p">)</span>
+<span class="n">DONE</span>
+</code></pre></div>
+<p><strong>Toggle a crossover from a panel button</strong> (<code>Console/Buttons</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="n">ONBUTTON</span><span class="p">(</span><span class="n">Crossover_Station_Toggle</span><span class="p">)</span>
+<span class="n">TOGGLE_TURNOUT</span><span class="p">(</span><span class="n">crossover_1</span><span class="p">)</span>
+<span class="n">DELAY</span><span class="p">(</span><span class="mi">2000</span><span class="p">)</span>
+<span class="n">DONE</span>
+</code></pre></div>
+<p><strong>Show progress on the indicator light</strong> (<code>Station Crossover</code>, first lines):</p>
+<div class="highlight"><pre><span></span><code><span class="n">ONTHROW</span><span class="p">(</span><span class="n">crossover_1</span><span class="p">)</span>
+<span class="n">RED</span><span class="p">(</span><span class="n">station_crossover</span><span class="p">)</span>
+<span class="n">BLINK</span><span class="p">(</span><span class="n">station_crossover</span><span class="p">,</span><span class="w"> </span><span class="mi">250</span><span class="p">,</span><span class="w"> </span><span class="mi">250</span><span class="p">)</span>
+<span class="n">THROW</span><span class="p">(</span><span class="n">station_crossover_1_1</span><span class="p">)</span>
+<span class="n">THROW</span><span class="p">(</span><span class="n">station_crossover_1_2</span><span class="p">)</span>
+</code></pre></div>
 <h2 id="blocks-and-raw-per-handler">Blocks and Raw, per handler<a class="headerlink" href="#blocks-and-raw-per-handler" title="Permanent link">¶</a></h2>
 <p>Each event handler has its own independent <strong>Blocks</strong> / <strong>Raw</strong> toggle, using the same underlying canvas as
 <a href="../routes/#the-blocks-canvas">Routes</a>: a nested category palette, an always-visible flyout, and a read-only
 output pane showing the compiled EXRAIL text. If a handler's hand-typed Raw text can't be converted to blocks,
 its <strong>Blocks</strong> tab is disabled and greyed out with an explanatory tooltip ("This block can't be edited
-visually yet — switch to Raw.") rather than losing or altering the text.</p>
+visually yet — switch to Raw.") rather than losing or altering the text. The canvas only writes to a handler
+when you change something on it, so just opening handlers never rewrites them.</p>
 <h2 id="whole-file-raw-view">Whole-file Raw view<a class="headerlink" href="#whole-file-raw-view" title="Permanent link">¶</a></h2>
 <p>The <strong>Raw</strong> tab at the top of the editor shows the entire <code>myEvents.h</code> file in a Monaco editor. A handler's
 own <strong>Raw</strong> tab, by contrast, shows just that handler's full text — header line and body together, since an

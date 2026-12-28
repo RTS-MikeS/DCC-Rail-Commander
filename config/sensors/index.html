@@ -340,6 +340,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../example-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../device-wizard/" class="md-nav__link">
         
   
@@ -412,10 +439,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -433,8 +460,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -602,10 +629,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked="">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked="">
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -623,8 +650,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -772,6 +799,17 @@
     <span class="md-ellipsis">
       
         Adding a sensor
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
       
     </span>
   </a>
@@ -1180,6 +1218,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tutorial-the-mw-railroad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial: the M&amp;W Railroad
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#sensor-fields" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1243,15 +1292,63 @@ VPin needs no declaration to be usable in <code>ONSENSOR</code>/<code>AT</code>/
 <p>This editor's sidebar is a tree: group sensors into folders and drag them around. See
 <a href="../folders/">Folders and the tree</a>.</p>
 </div>
-<p>Like other config files, Sensors has a <strong>Visual</strong> tab (the row list described below) and a <strong>Raw</strong> tab — a
+<p>Like other config files, Sensors has a <strong>Visual</strong> tab (a tree of sensors with a form for the selected one) and a <strong>Raw</strong> tab — a
 Monaco text editor showing <code>mySensors.h</code> exactly as it will be written to disk. Edits made in either tab sync to
 the other.</p>
 <h2 id="adding-a-sensor">Adding a sensor<a class="headerlink" href="#adding-a-sensor" title="Permanent link">¶</a></h2>
-<p>Click <strong>Add Sensor</strong>. A new row is created with:</p>
+<p>Click <strong>+</strong> above the tree. A new sensor is created with:</p>
 <ul>
 <li><strong>Pin</strong> — the next free VPin at or above 100 (VPins 0–99 are conventionally reserved for physical MCU pins).</li>
 <li><strong>Description</strong> — "New Sensor".</li>
 </ul>
+<h2 id="tutorial-the-mw-railroad">Tutorial: the M&amp;W Railroad<a class="headerlink" href="#tutorial-the-mw-railroad" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>VPin</th>
+<th>Alias</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>116</td>
+<td><code>ReverseLoop_Diverging</code></td>
+<td>Reverse loop, diverging approach</td>
+</tr>
+<tr>
+<td>117</td>
+<td><code>ReverseLoop_Through</code></td>
+<td>Reverse loop, through approach</td>
+</tr>
+<tr>
+<td>120</td>
+<td><code>InnerLoopWest</code></td>
+<td>Reverse loop entry from the inner loop</td>
+</tr>
+<tr>
+<td>121</td>
+<td><code>InnerLoopNorth</code></td>
+<td>Yard approach from the inner loop</td>
+</tr>
+<tr>
+<td>128</td>
+<td><code>North_Siding_Main_Turnout</code></td>
+<td>North siding, through approach</td>
+</tr>
+<tr>
+<td>129</td>
+<td><code>North_Siding_Diverging_Turnout</code></td>
+<td>North siding, diverging approach</td>
+</tr>
+<tr>
+<td>148</td>
+<td><code>Crossover_Station_Toggle</code></td>
+<td>Panel button for the Station Crossover</td>
+</tr>
+</tbody>
+</table>
+<p>What happens when each one triggers is in <a href="../event-handlers/#tutorial-the-mw-railroad">Event Handlers</a>.</p>
 <h2 id="sensor-fields">Sensor fields<a class="headerlink" href="#sensor-fields" title="Permanent link">¶</a></h2>
 <table>
 <thead>
