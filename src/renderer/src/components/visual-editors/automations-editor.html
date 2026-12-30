@@ -53,6 +53,10 @@
                                 placeholder="Optional comment (appears after // in file)" aria-label="Automation comment"
                                 class="flex-1 min-w-0 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 text-gray-900 dark:text-gray-100 rounded-md px-2.5 py-1 text-sm placeholder-gray-400 dark:placeholder-gray-600 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors" />
                         </div>
+                        <div if.bind="state.strictAliases && !selectedAutomationAlias" data-testid="alias-required-banner" role="alert"
+                            class="px-3 py-2 text-xs border-b border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 shrink-0">
+                            Steps added to this automation aren't saved until it has an alias (Strict aliases is on). Type one in the alias box on the top block.
+                        </div>
                         <div class="flex items-center gap-1 px-3 py-2 border-b border-gray-200 dark:border-white/10 shrink-0">
                             <button click.trigger="setRowTab(selectedAutomation, 'blocks')" disabled.bind="!canUseBlocks(selectedAutomation)"
                                 title.bind="canUseBlocks(selectedAutomation) ? '' : 'This body can\'t be edited visually yet — switch to Raw.'"

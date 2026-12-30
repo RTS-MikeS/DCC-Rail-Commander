@@ -525,6 +525,13 @@ export class ExrailBlockCanvasCustomElement {
         this._commitNow()
     }
 
+    /** Reports the body again, for a host that turned the last report down (an entry with no alias under
+     *  Strict aliases) and can accept it now. */
+    recommit(): void {
+        this._baseline = ''
+        this._commitNow()
+    }
+
     private _commitNow(): void {
         if (!this.workspace || this.parseError) return
         const text = this._refreshOutput()

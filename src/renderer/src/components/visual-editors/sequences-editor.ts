@@ -24,7 +24,7 @@ export class SequencesEditorCustomElement {
     private _userChoseTab = false
     rawEditor: any = null
     /** Ref to the mounted exrail-block-canvas — reused across sequence selections (see its reload() doc comment), so a selection change must explicitly push the new body into it. */
-    blockCanvas: { reload(body: string, edit?: boolean): void; refreshSize(): void } | null = null
+    blockCanvas: { reload(body: string, edit?: boolean): void; refreshSize(): void; recommit(): void } | null = null
     /** Ref to the per-row Raw Monaco editor — reused across row selections via switchModel(), same reasoning as blockCanvas above. */
     rowRawEditor: { flush(): string; switchModel(filename: string, value: string): void } | null = null
 
@@ -375,6 +375,9 @@ export class SequencesEditorCustomElement {
             const result = this.state.syncAliasForId(sequenceId, sequenceId, name, 'Sequence', existingAliasName)
             if (!result.ok) {
                 this.toastService.show({ title: 'Alias Error', content: result.reason, cssClass: 'e-toast-warning' })
+            } else if (!existingAliasName && this.state.strictAliases) {
+                // Blocks added before there was an alias were turned down; save them now.
+                this.blockCanvas?.recommit()
             }
             // The tree's missing-alias dot is only re-evaluated for a replaced entry.
             this.state.sequences = this.state.sequences.map((v) => (v.id === sequenceId ? { ...v } : v))

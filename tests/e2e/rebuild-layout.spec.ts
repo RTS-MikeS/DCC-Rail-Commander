@@ -705,3 +705,30 @@ test('Rebuild layout: a new route given one step still ends in DONE', async ({ w
     // Without it EXRAIL runs straight on into whatever follows in the compiled script.
     expect(route.slice(route.findIndex((l) => l.includes('"Fall through"')) + 1)).toContain('DONE')
 })
+
+for (const [section, host, file] of [
+    ['Routes', 'routes-editor', 'myRoutes.h'],
+    ['Sequences', 'sequences-editor', 'mySequences.h'],
+    ['Automations', 'automations-editor', 'myAutomations.h'],
+]) {
+    test(`Rebuild layout: ${section} warns that an alias is needed, then saves the steps already added`, async ({ workspacePage: page }) => {
+        await openSection(page, section)
+        const editor = page.locator(host)
+        await editor.getByTestId('tree-add-item').click()
+        const banner = editor.getByTestId('alias-required-banner')
+        await expect(banner).toBeVisible()
+        await addBlocks(page, 0, [['THROW', 'Main Line Junction']])
+
+        await page.getByRole('button', { name: /^Edit text:/ }).click()
+        await page.keyboard.type('late_alias')
+        await page.keyboard.press('Enter')
+        await expect(banner).toHaveCount(0)
+
+        await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+        await page.getByTestId('file-changes-save-button').click()
+        await expect(page.getByTestId('file-changes-save-button')).toHaveCount(0)
+        const scratch = await page.evaluate(async () =>
+            ((await (window as any).preferences.get('savedConfigurations')) as { scratchPath: string }[])[0].scratchPath)
+        expect(lines(readFileSync(join(scratch, file), 'utf-8'))).toContain('THROW(200)')
+    })
+}
