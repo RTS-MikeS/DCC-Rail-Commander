@@ -14,7 +14,7 @@ import { UsbService } from '../services/usb.service'
 import { ConfigService } from '../services/config.service'
 import { DeviceWizard } from '../components/device-wizard'
 import { DevicePickerDialog } from '../components/dialogs/device-picker-dialog'
-import { productDetails, sortVersionsDescending, pickLatestVersion } from '../models/product-details'
+import { productDetails, sortVersionsDescending, pickLatestVersion, filterSelectableVersions } from '../models/product-details'
 import type { SavedConfiguration } from '../models/saved-configuration'
 import type { DetectedBoardInfo } from '../../../types/ipc'
 import { parseDeviceFromHeader, injectDeviceHeader, hasDeviceHeader, reconcileDevicePort } from '../utils/configHeaderParser'
@@ -678,14 +678,18 @@ export class Workspace {
                 // ignore — proceed with local tags
             }
             const tags = await this.git.listTags(repoPath)
-            this.versions = sortVersionsDescending(tags)
+            const product = this.state.selectedProduct
+            this.versions = filterSelectableVersions(sortVersionsDescending(tags), product)
+            // A project saved on a version that's no longer allowed is moved off it.
+            const selected = this.state.selectedVersion
+            const blocked = !!selected && filterSelectableVersions([selected], product).length === 0
             // Nothing selected yet still needs a sane default even with the
             // preference off — it only preserves an *existing* selection.
-            if (this.useLatestProdVersion || !this.state.selectedVersion) {
+            if (this.useLatestProdVersion || !selected || blocked) {
                 const latest = pickLatestVersion(this.versions)
                 if (latest) this.state.selectedVersion = latest
             }
-            if (this.state.selectedVersion && !this.versions.includes(this.state.selectedVersion)) {
+            if (!blocked && this.state.selectedVersion && !this.versions.includes(this.state.selectedVersion)) {
                 // Couldn't fetch anything (e.g. offline), or the preference is
                 // off and the selected version isn't tagged locally — keep it
                 // selectable rather than silently dropping it.

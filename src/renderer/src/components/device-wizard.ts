@@ -11,7 +11,7 @@ import { PreferencesService } from '../services/preferences.service'
 import { ConfigService } from '../services/config.service'
 import { IDialogService } from '@aurelia/dialog'
 import { DevicePickerDialog } from './dialogs/device-picker-dialog'
-import { productDetails, sortVersionsDescending, pickLatestVersion } from '../models/product-details'
+import { productDetails, sortVersionsDescending, pickLatestVersion, filterSelectableVersions } from '../models/product-details'
 import {
     type CommandStationConfigOptions,
     parseCommandStationConfig,
@@ -288,7 +288,7 @@ export class DeviceWizard {
 
             this.versionStatus = 'Loading version list...'
             const tags = await this.git.listTags(repoPath)
-            this.versions = sortVersionsDescending(tags)
+            this.versions = filterSelectableVersions(sortVersionsDescending(tags), this.selectedProduct)
             this.recommendedVersion = pickLatestVersion(this.versions)
             this.selectedVersion = this.recommendedVersion
             this.versionStatus = ''

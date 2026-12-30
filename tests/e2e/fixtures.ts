@@ -296,7 +296,7 @@ async function launchApp(options: LaunchOptions = {}): Promise<{ app: ElectronAp
         deviceFqbn: 'arduino:avr:mega:cpu=atmega2560',
         product: 'ex_commandstation',
         productName: 'EX-CommandStation',
-        version: 'v5.4.0-Prod',
+        version: 'v5.6.7-Prod',
         repoPath: join(testDataDir, 'scratch'),
         scratchPath,
         configFiles: [
@@ -417,7 +417,7 @@ async function launchRosterGroupedApp(): Promise<{ app: ElectronApplication; tes
         deviceFqbn: 'arduino:avr:mega:cpu=atmega2560',
         product: 'ex_commandstation',
         productName: 'EX-CommandStation',
-        version: 'v5.4.0-Prod',
+        version: 'v5.6.7-Prod',
         repoPath: join(testDataDir, 'scratch'),
         scratchPath,
         configFiles: [
@@ -470,7 +470,7 @@ async function launchCsb1StackedApp(): Promise<{ app: ElectronApplication; testD
         deviceFqbn: 'esp32:esp32:esp32',
         product: 'ex_commandstation',
         productName: 'EX-CommandStation',
-        version: 'v5.4.0-Prod',
+        version: 'v5.6.7-Prod',
         repoPath: join(testDataDir, 'scratch'),
         scratchPath,
         configFiles: [
@@ -527,7 +527,7 @@ async function launchImportedHalProjectApp(): Promise<{ app: ElectronApplication
         deviceFqbn: 'arduino:avr:mega:cpu=atmega2560',
         product: 'ex_commandstation',
         productName: 'EX-CommandStation',
-        version: 'v5.4.0-Prod',
+        version: 'v5.6.7-Prod',
         repoPath: join(testDataDir, 'scratch'),
         scratchPath,
         configFiles: [
@@ -591,7 +591,7 @@ async function launchDuplicateAutomationApp(): Promise<{ app: ElectronApplicatio
         deviceFqbn: 'arduino:avr:mega:cpu=atmega2560',
         product: 'ex_commandstation',
         productName: 'EX-CommandStation',
-        version: 'v5.4.0-Prod',
+        version: 'v5.6.7-Prod',
         repoPath: join(testDataDir, 'scratch'),
         scratchPath,
         configFiles: [
@@ -650,7 +650,7 @@ async function launchUnknownCommandApp(): Promise<{ app: ElectronApplication; te
         deviceFqbn: 'arduino:avr:mega:cpu=atmega2560',
         product: 'ex_commandstation',
         productName: 'EX-CommandStation',
-        version: 'v5.4.0-Prod',
+        version: 'v5.6.7-Prod',
         repoPath: join(testDataDir, 'scratch'),
         scratchPath,
         configFiles: [
@@ -730,7 +730,7 @@ async function launchManySavedConfigsApp(): Promise<{ app: ElectronApplication; 
         deviceFqbn: 'arduino:avr:mega:cpu=atmega2560',
         product: 'ex_commandstation',
         productName: 'EX-CommandStation',
-        version: 'v5.4.0-Prod',
+        version: 'v5.6.7-Prod',
         repoPath: join(testDataDir, `scratch-${i}`),
         scratchPath: join(testDataDir, `scratch-${i}`),
         configFiles: [{ name: 'config.h', content: MOCK_CONFIG_H }],

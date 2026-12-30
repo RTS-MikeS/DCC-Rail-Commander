@@ -70,6 +70,7 @@ function makeWorkspace(opts: {
             savedConfigurations: [],
             activeConfigId: null,
             repoPath: opts.repoPath === undefined ? '/repo' : opts.repoPath,
+            selectedProduct: 'ex_commandstation',
             selectedVersion: opts.selectedVersion ?? null,
         },
         configEditorState: { configHContent: '', syncAll: vi.fn(), clearChanges: vi.fn(), strictAliases: true },
@@ -411,51 +412,51 @@ describe('Workspace.checkDeviceConnection', () => {
 describe('Workspace.loadVersions', () => {
     it('overrides the selected version with the latest Prod tag when useLatestProdVersion is on', async () => {
         const { workspace } = makeWorkspace({
-            selectedVersion: 'v5.3.0-Prod',
-            tags: ['v5.3.0-Prod', 'v5.4.0-Prod', 'v5.5.0-Devel'],
+            selectedVersion: 'v5.6.3-Prod',
+            tags: ['v5.6.3-Prod', 'v5.6.4-Prod', 'v5.7.0-Devel'],
             useLatestProdVersion: true,
         })
 
         await workspace.loadVersions()
 
-        expect(workspace.state.selectedVersion).toBe('v5.4.0-Prod')
+        expect(workspace.state.selectedVersion).toBe('v5.6.4-Prod')
     })
 
     it('keeps a manually chosen version when useLatestProdVersion is off', async () => {
         const { workspace } = makeWorkspace({
-            selectedVersion: 'v5.3.0-Prod',
-            tags: ['v5.3.0-Prod', 'v5.4.0-Prod'],
+            selectedVersion: 'v5.6.3-Prod',
+            tags: ['v5.6.3-Prod', 'v5.6.4-Prod'],
             useLatestProdVersion: false,
         })
 
         await workspace.loadVersions()
 
-        expect(workspace.state.selectedVersion).toBe('v5.3.0-Prod')
+        expect(workspace.state.selectedVersion).toBe('v5.6.3-Prod')
     })
 
     it('still picks the latest Prod tag when useLatestProdVersion is off but nothing is selected yet', async () => {
         const { workspace } = makeWorkspace({
             selectedVersion: null,
-            tags: ['v5.3.0-Prod', 'v5.4.0-Prod'],
+            tags: ['v5.6.3-Prod', 'v5.6.4-Prod'],
             useLatestProdVersion: false,
         })
 
         await workspace.loadVersions()
 
-        expect(workspace.state.selectedVersion).toBe('v5.4.0-Prod')
+        expect(workspace.state.selectedVersion).toBe('v5.6.4-Prod')
     })
 
     it('keeps a manually chosen version selectable even when it is not among the fetched tags', async () => {
         const { workspace } = makeWorkspace({
-            selectedVersion: 'v5.2.0-Prod',
-            tags: ['v5.4.0-Prod'],
+            selectedVersion: 'v5.6.0-Prod',
+            tags: ['v5.6.4-Prod'],
             useLatestProdVersion: false,
         })
 
         await workspace.loadVersions()
 
-        expect(workspace.state.selectedVersion).toBe('v5.2.0-Prod')
-        expect(workspace.versions).toContain('v5.2.0-Prod')
+        expect(workspace.state.selectedVersion).toBe('v5.6.0-Prod')
+        expect(workspace.versions).toContain('v5.6.0-Prod')
     })
 })
 
@@ -469,6 +470,19 @@ describe('Workspace.setAutoConnectMonitor', () => {
 
         expect(workspace.autoConnectMonitor).toBe(false)
         expect(preferencesSetFn).toHaveBeenCalledWith('autoConnectMonitor', false)
+    })
+
+    it('moves a project off a Devel version even when useLatestProdVersion is off', async () => {
+        const { workspace } = makeWorkspace({
+            selectedVersion: 'v5.9.33-devel',
+            tags: ['v5.9.33-devel', 'v5.6.7-Prod'],
+            useLatestProdVersion: false,
+        })
+
+        await workspace.loadVersions()
+
+        expect((workspace as any).state.selectedVersion).toBe('v5.6.7-Prod')
+        expect(workspace.versions).toEqual(['v5.6.7-Prod'])
     })
 })
 

@@ -24,7 +24,7 @@ test.describe('Compile button', () => {
         // No real git repo in the e2e fixture, so listTags()/pull() both fail
         // silently and loadVersions() falls back to keeping the saved config's
         // version selectable.
-        await expect(versionControl).toContainText('v5.4.0-Prod')
+        await expect(versionControl).toContainText('v5.6.7-Prod')
     })
 
     test('Device Settings no longer shows a version field', async ({ workspacePage }) => {

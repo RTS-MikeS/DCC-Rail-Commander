@@ -5,14 +5,14 @@ import { DeviceWizard } from '../../src/renderer/src/components/device-wizard'
 // Built like tests/renderer/device-picker-dialog.test.ts: a bare prototype
 // instance with fields assigned manually, avoiding a full Aurelia DI bootstrap.
 
-function makeWizard(opts: { repoExists: boolean; checkoutSuccess?: boolean }) {
+function makeWizard(opts: { repoExists: boolean; checkoutSuccess?: boolean; tags?: string[]; product?: string }) {
     const wizard = Object.create(DeviceWizard.prototype) as DeviceWizard
 
     const git = {
         checkout: vi.fn().mockResolvedValue({ success: opts.checkoutSuccess ?? true }),
         pull: vi.fn().mockResolvedValue({ success: true }),
         clone: vi.fn().mockResolvedValue({ success: true }),
-        listTags: vi.fn().mockResolvedValue(['1.0.0', '2.0.0']),
+        listTags: vi.fn().mockResolvedValue(opts.tags ?? ['v5.6.4-Prod', 'v5.6.7-Prod']),
     }
     const files = {
         getInstallDir: vi.fn().mockResolvedValue('/home/user/ex-commander/repos'),
@@ -22,7 +22,7 @@ function makeWizard(opts: { repoExists: boolean; checkoutSuccess?: boolean }) {
     Object.assign(wizard, {
         git,
         files,
-        selectedProduct: 'ex_commandstation',
+        selectedProduct: opts.product ?? 'ex_commandstation',
         versions: [],
         selectedVersion: null,
         versionBusy: false,
@@ -68,5 +68,21 @@ describe('DeviceWizard.loadVersions', () => {
         expect(git.checkout).not.toHaveBeenCalled()
         expect(git.pull).not.toHaveBeenCalled()
         expect(wizard.versionError).toBeNull()
+    })
+
+    it('offers only EX-CommandStation 5.6.x releases', async () => {
+        const { wizard } = makeWizard({ repoExists: false, tags: ['v5.9.33-devel', 'v5.7.0-Prod', 'v5.6.7-Prod', 'v5.6.0-Devel', 'v5.4.0-Prod'] })
+
+        await wizard.loadVersions()
+
+        expect(wizard.versions).toEqual(['v5.6.7-Prod'])
+    })
+
+    it('still offers Devel tags for products that only publish those', async () => {
+        const { wizard } = makeWizard({ repoExists: false, tags: ['v0.0.23-Devel'], product: 'ex_ioexpander' })
+
+        await wizard.loadVersions()
+
+        expect(wizard.versions).toEqual(['v0.0.23-Devel'])
     })
 })
