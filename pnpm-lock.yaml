@@ -6,6 +6,7 @@ settings:
 
 patchedDependencies:
   '@serialport/bindings-cpp@13.0.0': 4c2c47bc78c018e53f93f4cd4d46682efb4526777b4626324434aa6ca4ed7600
+  electron-updater@6.8.11: d78290a9269cc7558d6ac0a2a7ead444e92e8b5947ad76261f0abea07160a192
 
 importers:
 
@@ -67,7 +68,7 @@ importers:
         version: 12.0.0
       electron-updater:
         specifier: ^6.8.11
-        version: 6.8.11(supports-color@7.2.0)
+        version: 6.8.11(patch_hash=d78290a9269cc7558d6ac0a2a7ead444e92e8b5947ad76261f0abea07160a192)(supports-color@7.2.0)
       monaco-editor:
         specifier: ^0.57.0
         version: 0.57.0
@@ -4105,7 +4106,7 @@ snapshots:
 
   electron-to-chromium@1.5.486: {}
 
-  electron-updater@6.8.11(supports-color@7.2.0):
+  electron-updater@6.8.11(patch_hash=d78290a9269cc7558d6ac0a2a7ead444e92e8b5947ad76261f0abea07160a192)(supports-color@7.2.0):
     dependencies:
       builder-util-runtime: 9.7.0(supports-color@7.2.0)
       fs-extra: 10.1.0

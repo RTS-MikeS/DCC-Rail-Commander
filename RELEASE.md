@@ -30,6 +30,12 @@ Releases are cut from `main`. If the change set to release lives on a feature br
    (semantic versioning — `<Major>.<Minor>.<Patch>`, with `-alpha.N` / `-beta.N` pre-release suffixes while
    the project is pre-1.0). Bump it in `package.json`.
 
+   The in-app updater moves installs up through `alpha` → `beta` → `rc` → release, and never back. `rc`
+   comes from our patch to `electron-updater` (`patches/`), which first shipped in 1.0.0-beta.2: stock
+   `electron-updater` neither offers an `rc` to a beta install nor moves an `rc` install to the release. So
+   keep that patch when upgrading `electron-updater` (`tests/main/updater-release-channels.test.ts` fails
+   without it), and don't use any other pre-release name.
+
 2. **Quality gates** — all must pass before building an installer:
    ```shell
    pnpm typecheck

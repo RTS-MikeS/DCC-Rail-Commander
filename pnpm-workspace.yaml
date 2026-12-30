@@ -25,3 +25,4 @@ supportedArchitectures:
     - arm64
 patchedDependencies:
   '@serialport/bindings-cpp@13.0.0': patches/@serialport__bindings-cpp@13.0.0.patch
+  electron-updater@6.8.11: patches/electron-updater@6.8.11.patch

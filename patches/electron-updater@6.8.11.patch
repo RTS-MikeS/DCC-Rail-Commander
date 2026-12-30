@@ -1,0 +1,19 @@
+diff --git a/out/providers/GitHubProvider.js b/out/providers/GitHubProvider.js
+index e768d24e7a957caf32a4b8ca6c68cb50eb5865ee..9b98d09d4b28946e08fcf38ee44c3666b45d1668 100644
+--- a/out/providers/GitHubProvider.js
++++ b/out/providers/GitHubProvider.js
+@@ -71,10 +71,10 @@ class GitHubProvider extends BaseGitHubProvider {
+                         }
+                         //Get Channel from this release's tag
+                         const hrefChannel = ((_c = semver.prerelease(hrefTag)) === null || _c === void 0 ? void 0 : _c[0]) || null;
+-                        const shouldFetchVersion = !currentChannel || ["alpha", "beta"].includes(currentChannel);
+-                        const isCustomChannel = hrefChannel !== null && !["alpha", "beta"].includes(String(hrefChannel));
+-                        // Allow moving from alpha to beta but not down
+-                        const channelMismatch = currentChannel === "beta" && hrefChannel === "alpha";
++                        const shouldFetchVersion = !currentChannel || ["alpha", "beta", "rc"].includes(currentChannel);
++                        const isCustomChannel = hrefChannel !== null && !["alpha", "beta", "rc"].includes(String(hrefChannel));
++                        // Allow moving from alpha to beta to rc but not down
++                        const channelMismatch = (currentChannel === "beta" && hrefChannel === "alpha") || (currentChannel === "rc" && ["alpha", "beta"].includes(String(hrefChannel)));
+                         if (shouldFetchVersion && !isCustomChannel && !channelMismatch) {
+                             tag = hrefTag;
+                             latestRelease = element;
