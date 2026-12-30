@@ -404,8 +404,6 @@ export class RosterEditorCustomElement {
     private sfContextMenu: ContextMenu | null = null
     /** Id of the node last targeted by right-click or ⋮ button. Cleared on menu close. */
     private _contextMenuNodeId: string | null = null
-    /** True while we are programmatically setting selectedNodes to avoid re-entrant nodeSelected → rebuild loops. */
-    private _suppressNodeSelected = false
 
     /**
      * Tree layers, outermost first: user folders (`// @tree:` comments) -> #define groups -> locos.
@@ -610,13 +608,7 @@ export class RosterEditorCustomElement {
             child: 'children',
             expanded: 'expanded',
         }
-        // Suppress nodeSelected during refresh(): SF fires it synchronously for the
-        // previously-selected node when restoring selection state after the rebuild.
-        // Without this guard the old node's handler would overwrite editBufferIndex
-        // before the queued selection-restore task runs.
-        this._suppressNodeSelected = true
         this.sfTree.refresh()
-        this._suppressNodeSelected = false
 
         // Expand the nodes flagged expanded and restore selection
         // SF refresh() may not auto-apply expanded:true from data for new group nodes;
@@ -631,9 +623,7 @@ export class RosterEditorCustomElement {
         // Restore the selected node
         const nodeId = this._currentSelectionNodeId()
         if (nodeId) {
-            this._suppressNodeSelected = true
             this.sfTree.selectedNodes = [nodeId]
-            this._suppressNodeSelected = false
         }
     }
 
@@ -725,7 +715,9 @@ export class RosterEditorCustomElement {
     }
 
     private _onNodeSelected(args: NodeSelectEventArgs): void {
-        if (this._suppressNodeSelected) return
+        // Only the user's own clicks and keys. SF applies `fields` and `selectedNodes` on a later tick and
+        // re-reports the previously selected node then, which would replace the form just opened.
+        if (!args.isInteracted) return
         const id = (args.nodeData as { id?: string }).id ?? ''
         if (!id) return
 
@@ -1291,9 +1283,7 @@ export class RosterEditorCustomElement {
         }
 
         if (this.sfTree) {
-            this._suppressNodeSelected = true
             this.sfTree.selectedNodes = [groupNodeId(macroName, folderOfLoco)]
-            this._suppressNodeSelected = false
         }
     }
 

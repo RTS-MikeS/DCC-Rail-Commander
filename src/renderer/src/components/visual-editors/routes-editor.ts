@@ -272,10 +272,11 @@ export class RoutesEditorCustomElement {
     addRoute() {
         this.rowRawEditor?.flush()
         const nextId = this.state.nextSequenceId
-        this.state.routes = [...this.state.routes, { id: nextId, description: 'New Route', body: '', ...(this._newEntryFolder() ? { folder: this._newEntryFolder() } : {}) }]
+        this.state.routes = [...this.state.routes, { id: nextId, description: 'New Route', body: 'DONE', ...(this._newEntryFolder() ? { folder: this._newEntryFolder() } : {}) }]
         this.state.syncAll()
         this.selectedId = nextId
-        this.blockCanvas?.reload('', true)
+        // Starts on a Done block: blocks dropped above it can't leave the entry running on into the next.
+        this.blockCanvas?.reload('DONE', true)
         this.rowRawSnapshot = this.selectedRouteText
         this.rowRawEditor?.switchModel(this.rowRawFilename, this.rowRawSnapshot)
     }

@@ -527,8 +527,6 @@ export class TurnoutEditorCustomElement {
     private sfContextMenu: ContextMenu | null = null
     /** Id of the node last targeted by right-click or the ⋯ button. Cleared on menu close. */
     private _contextMenuNodeId: string | null = null
-    /** True while we set selectedNodes programmatically, to keep nodeSelected from re-entering. */
-    private _suppressNodeSelected = false
     /** Expanded nodes live in TreeExpansionService (collapsed by default; remembered across rebuilds and, per the setting, launches). */
     private readonly treeExpansion = resolve(TreeExpansionService)
     private static readonly TREE_KEY = 'turnouts'
@@ -681,11 +679,7 @@ export class TurnoutEditorCustomElement {
             child: 'children',
             expanded: 'expanded',
         }
-        // SF fires nodeSelected synchronously for the previously-selected node while refresh()
-        // restores selection — keep that from overwriting the edit buffer.
-        this._suppressNodeSelected = true
         this.sfTree.refresh()
-        this._suppressNodeSelected = false
         this._expandBranches(data)
         this._syncToggle()
         this._restoreSelection()
@@ -750,9 +744,7 @@ export class TurnoutEditorCustomElement {
     private _restoreSelection(): void {
         const nodeId = this._currentSelectionNodeId()
         if (!nodeId || !this.sfTree) return
-        this._suppressNodeSelected = true
         this.sfTree.selectedNodes = [nodeId]
-        this._suppressNodeSelected = false
     }
 
     /** Builds a node's content with DOM APIs (no eval; CSP-safe). */
@@ -844,7 +836,9 @@ export class TurnoutEditorCustomElement {
     }
 
     private _onNodeSelected(args: NodeSelectEventArgs): void {
-        if (this._suppressNodeSelected) return
+        // Only the user's own clicks and keys. SF applies `fields` and `selectedNodes` on a later tick and
+        // re-reports the previously selected node then, which would replace the form just opened.
+        if (!args.isInteracted) return
         const id = (args.nodeData as { id?: string }).id ?? ''
         if (id.startsWith(FOLDER_PREFIX)) {
             if (this.editBuffer !== null) this.commitBuffer()

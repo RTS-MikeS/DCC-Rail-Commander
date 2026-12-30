@@ -140,7 +140,7 @@ export class ExrailBlockCanvasCustomElement {
     parseError: string | null = null
     /** False = read-only view of the completed blocks (no palette/flyout/trashcan, blocks can't be
      *  moved or edited); true = full editing. Defaults to read-only — an entry opens in edit mode
-     *  only when it's brand new (the host passes `edit` to reload()) or has no body yet. */
+     *  only when it's brand new (the host passes `edit` to reload()) or has no steps yet. */
     editing = false
     /** Compiled EXRAIL text for the always-visible readonly output pane — kept in sync with the
      *  workspace by _refreshOutput(), called from every point that changes what the workspace would
@@ -160,7 +160,7 @@ export class ExrailBlockCanvasCustomElement {
         this._detached = false
         registerExrailBlocks()
         defineExrailThemes()
-        this.editing = this.startEditing || this.initialBody.trim() === ''
+        this.editing = this.startEditing || ['', 'DONE'].includes(this.initialBody.trim())
         this._build()
         // Deferred (same convention as routes-editor.ts/sequences-editor.ts's own Splitter setup):
         // the palette+canvas row and the output pane below are already rendered as static DOM by the

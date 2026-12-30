@@ -279,10 +279,11 @@ export class AutomationsEditorCustomElement {
     addAutomation() {
         this.rowRawEditor?.flush()
         const nextId = this.state.nextSequenceId
-        this.state.automations = [...this.state.automations, { id: nextId, description: 'New Automation', body: '', ...(this._newEntryFolder() ? { folder: this._newEntryFolder() } : {}) }]
+        this.state.automations = [...this.state.automations, { id: nextId, description: 'New Automation', body: 'DONE', ...(this._newEntryFolder() ? { folder: this._newEntryFolder() } : {}) }]
         this.state.syncAll()
         this.selectedId = nextId
-        this.blockCanvas?.reload('', true)
+        // Starts on a Done block: blocks dropped above it can't leave the entry running on into the next.
+        this.blockCanvas?.reload('DONE', true)
         this.rowRawSnapshot = this.selectedAutomationText
         this.rowRawEditor?.switchModel(this.rowRawFilename, this.rowRawSnapshot)
     }
