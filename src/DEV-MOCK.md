@@ -54,12 +54,12 @@ seconds after launch.
 | Launch command | Device mock | Upload mock |
 |---|---|---|
 | `pnpm dev` | **OFF** | **OFF** |
-| `pnpm dev:mock` | **ON** | **OFF** |
-| `pnpm dev -- --mock-device --mock-upload` | **ON** | **ON** |
+| `pnpm dev:mock` | **ON** | **ON** |
+| `pnpm dev -- --mock-device` | **ON** | **OFF** |
 | `pnpm build` (packaged) | **OFF** | **OFF** |
 
-`pnpm dev:mock` only passes `--mock-device` (see the `dev:mock` script in `package.json`) — add
-`--mock-upload` yourself if you also want a fake upload response.
+`pnpm dev:mock` passes both flags (see the `dev:mock` script in `package.json`), since a real upload to a
+virtual board can only fail.
 
 Flags are independent — for example, `--mock-device` lets you use virtual boards
 while still running a real PlatformIO compile against the sketch.

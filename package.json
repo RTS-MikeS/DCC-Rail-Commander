@@ -10,7 +10,7 @@
     "main": "out/main/index.js",
     "scripts": {
         "dev": "electron-vite dev",
-        "dev:mock": "electron-vite dev -- --mock-device",
+        "dev:mock": "electron-vite dev -- --mock-device --mock-upload",
         "debug": "electron-vite dev --inspect=9229",
         "build": "electron-vite build",
         "toolchain:fetch": "node scripts/fetch-toolchain.mjs",

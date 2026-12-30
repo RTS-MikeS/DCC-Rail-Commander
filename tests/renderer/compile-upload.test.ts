@@ -335,6 +335,31 @@ describe('Workspace.compileAndUpload — orchestration', () => {
     })
 })
 
+// ── runPrimaryBuild() — upload only while connected ───────────────────────────
+
+describe('Workspace.runPrimaryBuild', () => {
+    it.each([
+        ['connected', true],
+        ['disconnected', false],
+        ['checking', false],
+        ['unknown', false],
+    ] as const)('when %s, uploads: %s', async (status, uploads) => {
+        const compile = vi.fn().mockResolvedValue({ success: true, output: '' })
+        const upload = vi.fn().mockResolvedValue({ success: true, output: '' })
+        const ws = makeWorkspace({
+            state: { selectedDevice: megaDevice, repoPath: REPO, configFiles: [] },
+            pio: { compile, upload },
+        })
+        ws.deviceConnectionStatus = status
+
+        expect(ws.willUpload).toBe(uploads)
+        await ws.runPrimaryBuild()
+
+        expect(compile).toHaveBeenCalled()
+        expect(upload).toHaveBeenCalledTimes(uploads ? 1 : 0)
+    })
+})
+
 // ── compile() — EX-CSB1 full configuration ────────────────────────────────────
 //
 // Flow: commandstation-config.goNext()

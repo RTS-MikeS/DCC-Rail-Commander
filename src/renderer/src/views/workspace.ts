@@ -1563,6 +1563,16 @@ export class Workspace {
         }
     }
 
+    /** Whether the toolbar's build button also uploads — only when the device currently answers at its port. */
+    get willUpload(): boolean {
+        return this.deviceConnectionStatus === 'connected'
+    }
+
+    async runPrimaryBuild(): Promise<void> {
+        if (this.willUpload) await this.compileAndUpload()
+        else await this.compile()
+    }
+
     async compileAndUpload(): Promise<void> {
         await this.compile()
         if (this.compileSuccess) {

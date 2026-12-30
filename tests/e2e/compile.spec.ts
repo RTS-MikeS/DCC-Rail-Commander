@@ -12,10 +12,8 @@
 import { test, expect } from './fixtures'
 
 test.describe('Compile button', () => {
-    test('compile button is visible', async ({ workspacePage }) => {
-        const compileBtn = workspacePage.getByRole('button', { name: 'Compile' })
-        await expect(compileBtn).toBeVisible()
-        await expect(workspacePage.getByRole('button', { name: 'Compile & Upload' })).not.toBeVisible()
+    test('offers Compile & Upload while the mock board is connected', async ({ workspacePage }) => {
+        await expect(workspacePage.getByRole('button', { name: 'Compile & Upload' })).toBeVisible()
     })
 
     test('firmware version selector is visible next to Compile and shows the active version', async ({ workspacePage }) => {
@@ -41,7 +39,7 @@ test.describe('Compile button', () => {
         await expect(workspacePage.getByText('✓ Success')).toBeVisible({ timeout: 30_000 })
     })
 
-    test('clicking Compile shows Compiling... then ✓ Success and a success toast', async ({ workspacePage }) => {
+    test('clicking Compile shows Compiling... then ✓ Success and an upload toast', async ({ workspacePage }) => {
         await workspacePage.getByRole('button', { name: 'Compile' }).click()
 
         await expect(workspacePage.getByRole('button', { name: 'Compiling...' })).toBeVisible()
@@ -50,8 +48,7 @@ test.describe('Compile button', () => {
         await expect(workspacePage.getByText('✓ Success')).toBeVisible({ timeout: 30_000 })
         await expect(workspacePage.getByRole('button', { name: 'Compile' })).toBeEnabled()
 
-        await expect(workspacePage.locator('.e-toast-success')).toBeVisible({ timeout: 5_000 })
-        await expect(workspacePage.locator('.e-toast-success')).toContainText('Compile Successful')
+        await expect(workspacePage.locator('.e-toast-success').filter({ hasText: 'Upload Complete' })).toBeVisible({ timeout: 5_000 })
     })
 
     test('railroad progress bar is visible while compiling and removed on completion', async ({ workspacePage }) => {
