@@ -1147,40 +1147,34 @@ export class TurnoutEditorCustomElement {
         this.commitBuffer()
     }
 
-    /** Status line under the virtual turnout's Close/Throw test buttons. */
-    virtualTestStatus: { ok: boolean; message: string } | null = null
+    /** Result of the last Close/Throw test, shown only while that turnout is still selected. */
+    testStatus: { id: number; ok: boolean; message: string } | null = null
 
-    get canTestVirtual(): boolean {
-        return !!this.installerState.selectedDevice?.port
+    get canTestTurnout(): boolean {
+        return this.installerState.portConnected && !!this.installerState.selectedDevice?.port
+    }
+
+    /** Tooltip for the Close/Throw buttons — says why they're disabled when they are. */
+    get testTurnoutHint(): string {
+        return this.canTestTurnout
+            ? 'Send to the CommandStation (the configuration must be uploaded first)'
+            : 'Connect to the device to test this turnout'
     }
 
     /**
      * Sends `<T id 0>` (close) or `<T id 1>` (throw) to the connected CommandStation.
-     * A virtual turnout has no servo to calibrate, so this is just a direct trigger
-     * (it fires the ONCLOSE/ONTHROW handlers already flashed to the board).
+     * The board acts on the turnout definition already uploaded to it.
      */
-    async testVirtualTurnout(action: 'close' | 'throw'): Promise<void> {
-        if (!this.editBuffer || this.editBuffer.type !== 'VIRTUAL') return
+    async testTurnout(action: 'close' | 'throw'): Promise<void> {
         const port = this.installerState.selectedDevice?.port
-        if (!port) {
-            this.virtualTestStatus = { ok: false, message: 'No device connected.' }
-            return
-        }
+        if (!this.editBuffer || !port || !this.canTestTurnout) return
         const id = this.editBuffer.id
         const cmd = `<T ${id} ${action === 'close' ? 0 : 1}>`
-        let openedByUs = false
         try {
-            const alreadyOpen = await this.usb.isPortOpen(port)
-            if (!alreadyOpen) {
-                await this.usb.openPort(port, 115200)
-                openedByUs = true
-            }
             await this.usb.write(port, cmd + '\n')
-            this.virtualTestStatus = { ok: true, message: `Sent ${cmd}` }
+            this.testStatus = { id, ok: true, message: `Sent ${cmd}` }
         } catch (err) {
-            this.virtualTestStatus = { ok: false, message: `Failed to send ${cmd}: ${(err as Error).message}` }
-        } finally {
-            if (openedByUs) this.usb.closePort(port).catch(() => { /* best-effort */ })
+            this.testStatus = { id, ok: false, message: `Failed to send ${cmd}: ${(err as Error).message}` }
         }
     }
 

@@ -215,7 +215,12 @@ export class Workspace {
 
     // ── Serial connection — the actual open/closed state of the port ─────────
     /** True once connect() has successfully opened the selected device's port. The single source of truth for whether anything (Throttle, Monitor) can currently talk to the device — Monitor visibility is a separate, unrelated concern. */
-    portConnected = false
+    get portConnected(): boolean {
+        return this.state.portConnected
+    }
+    set portConnected(value: boolean) {
+        this.state.portConnected = value
+    }
     private _unsubUsbClosed: (() => void) | null = null
 
     /**

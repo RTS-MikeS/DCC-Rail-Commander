@@ -12,6 +12,14 @@ import { test, expect, MOCK_TURNOUTS_H, answerConfirmDialog } from './fixtures'
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
+/** Puts the toolbar's Connect toggle into the wanted state (it may already be there via auto-connect). */
+async function setConnected(page: import('@playwright/test').Page, connected: boolean): Promise<void> {
+    const toggle = page.getByTestId('connect-toggle')
+    const wanted = connected ? 'Disconnect' : 'Connect'
+    if ((await toggle.innerText()).trim() !== wanted) await toggle.click()
+    await expect(toggle).toHaveText(wanted)
+}
+
 async function openTurnoutEditor(page: import('@playwright/test').Page) {
     await page.getByText('Turnouts', { exact: true }).first().click()
     await expect(page.getByRole('button', { name: 'Visual' })).toBeVisible()
@@ -920,11 +928,33 @@ test.describe('Turnout Editor — tree (folders and virtual parents)', () => {
         await selectTurnout(page, 'Yard Hub')
 
         await expect(page.getByText('deployed to the CommandStation first')).toBeVisible({ timeout: 5_000 })
+        await setConnected(page, true)
         const status = page.getByTestId('virtual-test-status')
         await page.getByTestId('virtual-test-close').click()
         await expect(status).toContainText('Sent <T 300 0>')
         await page.getByTestId('virtual-test-throw').click()
         await expect(status).toContainText('Sent <T 300 1>')
+    })
+
+    test('servo Close/Throw are disabled until connected, then send <T id state> without opening Configure', async ({ workspacePage: page }) => {
+        await openTurnoutEditor(page)
+        await selectTurnout(page, 'Main Line Junction')
+        const close = page.getByTestId('servo-close')
+        const throwButton = page.getByTestId('servo-throw')
+
+        await setConnected(page, false)
+        await expect(close).toBeVisible()
+        await expect(close).toBeDisabled()
+        await expect(throwButton).toBeDisabled()
+        await expect(close.locator('..')).toHaveAttribute('title', 'Connect to the device to test this turnout')
+
+        await setConnected(page, true)
+        const status = page.getByTestId('servo-test-status')
+        await close.click()
+        await expect(status).toContainText('Sent <T 200 0>')
+        await throwButton.click()
+        await expect(status).toContainText('Sent <T 200 1>')
+        await expect(page.getByText('Calibrate Servo', { exact: true })).toHaveCount(0)
     })
 
     test('deleting a folder keeps its turnouts, moved up a level', async ({ workspacePage: page }) => {

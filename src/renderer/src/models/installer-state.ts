@@ -18,6 +18,9 @@ export class InstallerState {
     /** Selected Arduino device */
     selectedDevice: DetectedBoardInfo | null = null
 
+    /** True while the app holds the selected device's port open (the toolbar's Connect). Set by Workspace; read by anything that sends live commands. */
+    portConnected = false
+
     /** Selected product key (e.g. 'ex_commandstation') */
     selectedProduct: string | null = null
 
