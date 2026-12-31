@@ -1,9 +1,9 @@
 {
     "name": "dcc-rail-commander-electron",
     "version": "0.1.0-alpha.6",
-    "description": "DCC-Rail-Commander - Electron/Aurelia 2 frontend",
+    "description": "Installer and configuration tool for DCC-EX Arduino products (unofficial, not a DCC-EX project)",
     "author": {
-        "name": "DCC-EX",
+        "name": "Mike Stankovich",
         "email": "m.j.stankovich@gmail.com"
     },
     "private": true,
@@ -145,7 +145,12 @@
                 "deb"
             ],
             "category": "Utility",
-            "icon": "build/icon.png"
+            "icon": "build/icon.png",
+            "executableName": "dcc-rail-commander",
+            "syncDesktopName": true,
+            "synopsis": "Installer for DCC-EX products",
+            "maintainer": "Mike Stankovich <m.j.stankovich@gmail.com>",
+            "artifactName": "dcc-rail-commander-${version}-linux-${arch}.${ext}"
         },
         "win": {
             "target": [
@@ -158,6 +163,16 @@
             "target": [
                 "dmg"
             ]
+        },
+        "deb": {
+            "packageName": "dcc-rail-commander",
+            "priority": "optional",
+            "packageCategory": "electronics",
+            "afterInstall": "build/linux/after-install.sh",
+            "afterRemove": "build/linux/after-remove.sh"
         }
-    }
+    },
+    "homepage": "https://github.com/elitemike/DCC-Rail-Commander",
+    "license": "GPL-3.0-only",
+    "desktopName": "dcc-rail-commander.desktop"
 }
