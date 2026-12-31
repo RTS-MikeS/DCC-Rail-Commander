@@ -232,8 +232,13 @@ otherwise its numeric ID. See [Startup](startup.md) for how that file's generate
 
 For a Servo turnout, the detail panel has a **Configuration** group showing the current ID, pin, angles, and
 profile (read-only), plus an angle bar visualizing where the inactive (red) and active (green) positions fall
-between 0 and 512. The calibration dialog is the only place the angles and profile are changed: its
-**Close**, **Throw**, and **Configure…** buttons all open it:
+between 0 and 512.
+
+**Close** and **Throw** send `<T id 0>` or `<T id 1>` to the CommandStation. They're only enabled while the app is
+connected to the device (the toolbar's **Connect** button), and the configuration must already be uploaded so the
+board knows about the turnout.
+
+The calibration dialog is the only place the angles and profile are changed. Open it with **Configure…**:
 
 ![Calibrate Servo dialog, with the range slider, Closed/Thrown position fields, and Close/Mid/Throw test buttons](../assets/screenshots/turnout-servo-calibration.png)
 
