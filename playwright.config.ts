@@ -1,5 +1,9 @@
 import { defineConfig } from '@playwright/test'
 
+// Keep the app windows invisible so a run can happen in the background. Set E2E_HEADED=1 to watch.
+// Set here, not in the fixtures, so every launch site inherits it, including VS Code test runner runs.
+process.env['E2E_HEADLESS'] = process.env['E2E_HEADED'] === '1' ? '0' : '1'
+
 /**
  * Playwright configuration for DCC-Rail-Commander E2E tests.
  *

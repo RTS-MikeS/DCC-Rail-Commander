@@ -53,6 +53,11 @@ real against the bundled PlatformIO toolchain (it never touches hardware, so the
 upload is mocked, since e2e tests never have a real device to flash. There is no more mock-compile flag or
 COMPILE_E2E opt-in gate — real compile is simply the default everywhere now.
 
+E2E runs use an invisible window (Electron has no headless mode): `playwright.config.ts` sets `E2E_HEADLESS`,
+which `src/main/index.ts` honours only together with `--test-data-dir`. The window is shown at zero opacity,
+click-through, off the taskbar and unfocused. Don't change this to never showing it: on Windows that left Monaco's
+raw views blank and failed 39 tests. Set `E2E_HEADED=1` to watch a run.
+
 As of 2026-08-20, all 259 tests pass individually and in most full runs (`pnpm test:e2e`), but the full suite has
 a residual intermittent failure mode under `workers` parallelism (`playwright.config.ts`) that is **not** fixed by
 lowering the worker count: at `workers: 6` a run was observed with an Electron child process (a Chromium zygote
