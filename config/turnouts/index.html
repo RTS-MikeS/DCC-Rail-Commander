@@ -1736,8 +1736,11 @@ otherwise its numeric ID. See <a href="../startup/">Startup</a> for how that fil
 <h2 id="servo-calibration">Servo calibration<a class="headerlink" href="#servo-calibration" title="Permanent link">¶</a></h2>
 <p>For a Servo turnout, the detail panel has a <strong>Configuration</strong> group showing the current ID, pin, angles, and
 profile (read-only), plus an angle bar visualizing where the inactive (red) and active (green) positions fall
-between 0 and 512. The calibration dialog is the only place the angles and profile are changed: its
-<strong>Close</strong>, <strong>Throw</strong>, and <strong>Configure…</strong> buttons all open it:</p>
+between 0 and 512.</p>
+<p><strong>Close</strong> and <strong>Throw</strong> send <code>&lt;T id 0&gt;</code> or <code>&lt;T id 1&gt;</code> to the CommandStation. They're only enabled while the app is
+connected to the device (the toolbar's <strong>Connect</strong> button), and the configuration must already be uploaded so the
+board knows about the turnout.</p>
+<p>The calibration dialog is the only place the angles and profile are changed. Open it with <strong>Configure…</strong>:</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../assets/screenshots/turnout-servo-calibration.png" data-desc-position="bottom"><img alt="Calibrate Servo dialog, with the range slider, Closed/Thrown position fields, and Close/Mid/Throw test buttons" src="../../assets/screenshots/turnout-servo-calibration.png"></a></p>
 <ul>
 <li>A range slider (with a shaded typical-safe-range guide around 102–490) sets the <strong>Closed position</strong> and
