@@ -43,6 +43,12 @@ export const IS_MOCK_UPLOAD =
 export const IS_MOCK_UPDATE =
     app.commandLine.hasSwitch('mock-update') || process.argv.includes('--mock-update')
 
+// E2E runs use an invisible window so they don't take over the desktop or steal focus. Electron has
+// no headless mode, and a never-shown window doesn't render reliably on Windows (Monaco comes up
+// blank), so the window is shown fully transparent instead. playwright.config.ts sets E2E_HEADLESS;
+// requiring --test-data-dir too means a stray variable can't leave a real install invisible.
+const IS_HEADLESS = !!testDataDir && process.env['E2E_HEADLESS'] === '1'
+
 // Expose CJS require as a global so Playwright's app.evaluate() can call it.
 // evaluate() runs in a V8 eval context where the CJS module-wrapper's `require`
 // is not in scope. This allows load-from-folder tests to mock IPC handlers.
@@ -56,8 +62,14 @@ if (config.disableHardwareAcceleration) app.disableHardwareAcceleration()
 if (config.disableDBus && process.platform === 'linux') {
     process.env['DBUS_SESSION_BUS_ADDRESS'] ??= 'disabled:'
 }
-if (config.disableMediaSession) {
-    app.commandLine.appendSwitch('disable-features', 'MediaSessionService')
+// One switch for all of them: a second appendSwitch('disable-features') would replace the first.
+// Native occlusion detection would stop rendering an invisible window that other windows cover.
+const disabledFeatures = [
+    ...(config.disableMediaSession ? ['MediaSessionService'] : []),
+    ...(IS_HEADLESS ? ['CalculateNativeWinOcclusion'] : []),
+]
+if (disabledFeatures.length > 0) {
+    app.commandLine.appendSwitch('disable-features', disabledFeatures.join(','))
 }
 
 // Enable Chromium remote DevTools protocol so VS Code's Chrome debugger
@@ -124,7 +136,14 @@ function createWindow(): BrowserWindow {
     })
 
     win.on('ready-to-show', () => {
-        win.show()
+        if (IS_HEADLESS) {
+            win.setOpacity(0)
+            win.setIgnoreMouseEvents(true) // clicks reach whatever is behind; Playwright's input is unaffected
+            win.setSkipTaskbar(true)
+            win.showInactive()
+        } else {
+            win.show()
+        }
         if (process.env['ELECTRON_RENDERER_URL']) {
             //win.webContents.openDevTools()
         }

@@ -71,6 +71,9 @@ pnpm package       # build + electron-builder -> release/
 pnpm release       # one-command build: checks Node, installs, builds, packages -> release/
 ```
 
+End-to-end tests keep the app windows invisible, so you can carry on working while they run. To watch them, set
+`E2E_HEADED=1` (PowerShell: `$env:E2E_HEADED=1`; bash: `E2E_HEADED=1 pnpm test:e2e`).
+
 `pnpm release` is the easiest way to produce a native executable for whatever machine you run it on — a
 Windows `.exe` (NSIS installer), macOS `.dmg`, or Linux `.AppImage`/`.deb`, depending on the OS. It needs
 network access once if the bundled Python/PlatformIO toolchain hasn't been fetched yet for that OS/arch
