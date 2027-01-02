@@ -43,9 +43,9 @@ export const IS_MOCK_UPLOAD =
 export const IS_MOCK_UPDATE =
     app.commandLine.hasSwitch('mock-update') || process.argv.includes('--mock-update')
 
-// E2E runs use an invisible window so they don't take over the desktop or steal focus. Electron has
-// no headless mode, and a never-shown window doesn't render reliably on Windows (Monaco comes up
-// blank), so the window is shown fully transparent instead. playwright.config.ts sets E2E_HEADLESS;
+// E2E runs keep the window out of sight so they don't take over the desktop or steal focus. Electron
+// has no headless mode, and a never-shown window doesn't render reliably on Windows (Monaco comes up
+// blank), so the window is shown off-screen instead. playwright.config.ts sets E2E_HEADLESS;
 // requiring --test-data-dir too means a stray variable can't leave a real install invisible.
 const IS_HEADLESS = !!testDataDir && process.env['E2E_HEADLESS'] === '1'
 
@@ -137,8 +137,7 @@ function createWindow(): BrowserWindow {
 
     win.on('ready-to-show', () => {
         if (IS_HEADLESS) {
-            win.setOpacity(0)
-            win.setIgnoreMouseEvents(true) // clicks reach whatever is behind; Playwright's input is unaffected
+            win.setPosition(-32000, -32000) // beyond any monitor; Playwright's input is unaffected
             win.setSkipTaskbar(true)
             win.showInactive()
         } else {
